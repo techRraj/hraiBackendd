@@ -89,8 +89,8 @@ textarea {
   font-family: inherit;
   resize: vertical;
   min-height: 120px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  background: #fafafa;
+  color: #000000;
+  background: #ffffff;
 }
 
 textarea:focus {
