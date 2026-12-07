@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Wallet, Plus } from "lucide-react";
+import {  Plus } from "lucide-react";
 import { payrollApi } from "../api/payroll";
 import { employeesApi } from "../api/employees";
 import { Button } from "../components/ui/Button";
