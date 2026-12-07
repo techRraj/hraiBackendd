@@ -25,7 +25,18 @@ api.interceptors.response.use(
 
 export function apiErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    return (err.response?.data as { detail?: string })?.detail ?? err.message;
+    const detail = err.response?.data?.detail;
+
+    if (typeof detail === "string") {
+      return detail;
+    }
+
+    if (Array.isArray(detail)) {
+      return detail.map((x: any) => x.msg).join(", ");
+    }
+
+    return err.message;
   }
+
   return "Something went wrong.";
 }

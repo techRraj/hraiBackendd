@@ -74,7 +74,7 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-6 flex items-center gap-2 text-xs text-ink-500">
-            <ShieldCheck size={14} /> Default admin: admin@hr.local / Admin@12345
+            <ShieldCheck size={14} /> Default admin: admin@example.com / Admin@12345
           </p>
         </div>
       </div>
