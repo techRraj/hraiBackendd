@@ -2,31 +2,47 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
+import logging
+
 from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.models.user import User, Role
 from app.services import user_service
 
+logger = logging.getLogger(__name__)
+
 
 def _bootstrap_admin() -> None:
-    with SessionLocal() as db:
-        exists = db.scalar(select(User).where(User.email == settings.FIRST_ADMIN_EMAIL))
-        if not exists:
-            user_service.create_user(
-                db,
-                settings.FIRST_ADMIN_EMAIL,
-                settings.FIRST_ADMIN_PASSWORD,
-                "System Admin",
-                Role.admin,
-            )
+    try:
+        with SessionLocal() as db:
+            exists = db.scalar(select(User).where(User.email == settings.FIRST_ADMIN_EMAIL))
+            if not exists:
+                user_service.create_user(
+                    db,
+                    settings.FIRST_ADMIN_EMAIL,
+                    settings.FIRST_ADMIN_PASSWORD,
+                    "System Admin",
+                    Role.admin,
+                )
+                logger.info("✅ Bootstrap admin created")
+    except Exception as e:
+        logger.error(f"❌ Bootstrap admin failed: {e}")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    _bootstrap_admin()
+    logger.info(">>> Starting up...")
+    try:
+        Base.metadata.create_all(bind=engine)
+        logger.info(">>> Database tables ready")
+        _bootstrap_admin()
+    except Exception as e:
+        logger.error(f"❌ Startup failed: {e}")
+        # Don't raise — let the server start so Render can detect the port
+        # You'll see the error in logs and fix env vars
     yield
+    logger.info(">>> Shutting down...")
 
 
 app = FastAPI(title=settings.APP_NAME, version="0.1.0", lifespan=lifespan)
