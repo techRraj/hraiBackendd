@@ -6,7 +6,8 @@ from app.core.database import get_db
 from app.models.user import Role, User
 from app.schemas.attendance import AttendanceCreate, AttendanceRead
 from app.services import attendance_service
-
+from fastapi.responses import StreamingResponse
+from app.utils.excel import to_excel
 router = APIRouter(prefix="/attendance", tags=["attendance"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
@@ -39,3 +40,30 @@ def summary(
     _=Depends(admin_hr),
 ):
     return attendance_service.month_summary(db, employee_id, year, month)
+
+@router.get("/export/excel")
+def export_attendance(db: Session = Depends(get_db), _=Depends(admin_hr)):
+    from sqlalchemy import select
+    from app.models.attendance import Attendance
+    from app.models.employee import Employee
+    rows = db.execute(
+        select(Attendance, Employee).join(Employee, Employee.id == Attendance.employee_id)
+        .order_by(Attendance.work_date.desc())
+    ).all()
+    return to_excel(
+        "attendance.xlsx", "Attendance",
+        ["Date", "Employee", "Code", "Status", "Check-in", "Check-out", "Note"],
+        [[a.work_date, f"{e.first_name} {e.last_name}", e.employee_code,
+          a.status, a.check_in, a.check_out, a.note] for a, e in rows],
+    )
+
+
+@router.get("/summary/monthly")
+def monthly_summary(
+    year: int = Query(...),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    _=Depends(admin_hr),
+):
+    from app.services import reports_service
+    return reports_service.attendance_month_summary(db, year, month)

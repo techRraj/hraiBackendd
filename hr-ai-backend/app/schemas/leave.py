@@ -32,3 +32,20 @@ class LeaveRead(BaseModel):
     reason: str | None
     status: LeaveStatus
     decision_note: str | None
+
+    class LeaveBalanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    employee_id: int
+    year: int
+    leave_type: str
+    entitled: int
+    used: int
+
+    @property
+    def remaining(self) -> int:
+        return max(self.entitled - self.used, 0)
+
+
+class LeaveBalanceReadWithRemaining(LeaveBalanceRead):
+    remaining: int

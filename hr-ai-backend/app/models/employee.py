@@ -26,3 +26,4 @@ class Employee(TimestampMixin, Base):
     attendance: Mapped[list["Attendance"]] = relationship(back_populates="employee")
     leave_requests: Mapped[list["LeaveRequest"]] = relationship(back_populates="employee")
     payrolls: Mapped[list["Payroll"]] = relationship(back_populates="employee")
+    leave_balances: Mapped[list["LeaveBalance"]] = relationship(back_populates="employee")

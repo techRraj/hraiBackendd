@@ -28,10 +28,9 @@ def answer_question(question: str, top_k: int = 5) -> dict:
 
 
 def match_resume_to_job(job_description: str, resume_text: str) -> float:
-    if not settings.OPENAI_API_KEY:
-        return 0.0
-    job_vec, res_vec = embed_texts([job_description, resume_text])
     import math
+    from app.ai.embeddings import embed_texts
+    job_vec, res_vec = embed_texts([job_description, resume_text])
     dot = sum(a * b for a, b in zip(job_vec, res_vec))
     na = math.sqrt(sum(a * a for a in job_vec))
     nb = math.sqrt(sum(b * b for b in res_vec))

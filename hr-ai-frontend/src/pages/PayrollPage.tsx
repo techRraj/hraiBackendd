@@ -9,7 +9,8 @@ import { Modal } from "../components/ui/Modal";
 import { Spinner } from "../components/ui/Spinner";
 import { Badge } from "../components/ui/Badge";
 import { apiErrorMessage } from "../api/client";
-
+import { reportsApi } from "../api/reports";
+import { ExportButton } from "../components/ui/ExportButton";
 export default function PayrollPage() {
   const qc = useQueryClient();
   const [empId, setEmpId] = useState<number | undefined>();
@@ -31,9 +32,43 @@ export default function PayrollPage() {
     mutationFn: payrollApi.markPaid,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll", empId] }),
   });
-
+function DeptSalaryTable() {
+  const q = useQuery({ queryKey: ["dept-salary"], queryFn: reportsApi.departmentSalary });
+  if (q.isLoading) return <Spinner />;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs uppercase text-ink-500">
+          <tr>
+            <th className="py-2">Department</th>
+            <th className="py-2">People</th>
+            <th className="py-2 text-right">Total</th>
+            <th className="py-2 text-right">Average</th>
+          </tr>
+        </thead>
+        <tbody>
+          {q.data?.map((r) => (
+            <tr key={r.department_name} className="border-t border-ink-100">
+              <td className="py-2">{r.department_name}</td>
+              <td className="py-2 text-ink-600">{r.employee_count}</td>
+              <td className="py-2 text-right">{r.total_salary.toLocaleString()}</td>
+              <td className="py-2 text-right text-ink-600">{r.average_salary.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
   return (
     <div className="space-y-5">
+      <div className="card p-5">
+  <div className="mb-3 flex items-center justify-between">
+    <p className="text-sm font-semibold text-ink-900">Department salary summary</p>
+    <ExportButton path="/payroll/export/excel" filename="payroll.xlsx" />
+  </div>
+  <DeptSalaryTable />
+</div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-ink-900">Payroll</h1>

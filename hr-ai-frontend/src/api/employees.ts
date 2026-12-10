@@ -7,6 +7,8 @@ export const employeesApi = {
 
   get: (id: number) => api.get<Employee>(`/employees/${id}`).then((r) => r.data),
 
+    overview: (id: number) => api.get(`/employees/${id}/overview`).then((r) => r.data),
+
   create: (payload: {
     email: string;
     password: string;

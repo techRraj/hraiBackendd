@@ -29,9 +29,16 @@ class Settings(BaseSettings):
     OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
     PINECONE_API_KEY: str | None = None
     PINECONE_INDEX: str = "hr-policies"
-    EMBEDDING_PROVIDER: str = "openai"
+    EMBEDDING_PROVIDER: str = "auto"  # was "openai"
     ST_EMBED_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
-
+    # Email
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM: str = "noreply@hr.local"
+    SMTP_USE_TLS: bool = True
+    APP_PUBLIC_URL: str = "https://hrmsai-mocha.vercel.app"
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

@@ -41,3 +41,5 @@ class Application(TimestampMixin, Base):
     )
 
     job: Mapped["JobPosting"] = relationship(back_populates="applications")
+    resume_filename: Mapped[str | None] = mapped_column(String(255))
+    extracted_text: Mapped[str | None] = mapped_column(Text)
