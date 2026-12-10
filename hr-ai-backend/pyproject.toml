@@ -20,6 +20,9 @@ dependencies = [
     "aiosmtplib",        # app/services/email_service.py — email notifications
     "email-validator",   # pydantic EmailStr in schemas
     "psycopg2-binary",   # if using PostgreSQL on Render
+ "pypdf",
+    "python-docx",
+
 ]
 
 [project.optional-dependencies]
