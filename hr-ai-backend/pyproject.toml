@@ -16,6 +16,10 @@ dependencies = [
   "bcrypt<4.1",
   "python-multipart>=0.0.9",
   "email-validator>=2.1",
+  "openpyxl",          # app/utils/excel.py — Excel export
+    "aiosmtplib",        # app/services/email_service.py — email notifications
+    "email-validator",   # pydantic EmailStr in schemas
+    "psycopg2-binary",   # if using PostgreSQL on Render
 ]
 
 [project.optional-dependencies]
