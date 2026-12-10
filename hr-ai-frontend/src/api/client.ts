@@ -1,7 +1,11 @@
 import axios from "axios";
 
+// ✅ Use env var in prod, fallback to relative path only in dev
+const BASE_URL = import.meta.env.VITE_API_BASE || 
+  (import.meta.env.DEV ? "/api/v1" : "https://hraibackendd.onrender.com/api/v1");
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE ?? "/api/v1",
+  baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -15,9 +19,12 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      if (!location.pathname.startsWith("/login")) location.href = "/login";
+      // ✅ Prevent redirect loop on login page
+      if (!window.location.pathname.startsWith("/login")) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(err);
   },

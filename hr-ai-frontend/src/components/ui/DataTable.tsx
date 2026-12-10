@@ -24,37 +24,32 @@ export function DataTable<T extends { id?: number | string }>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [dir, setDir] = useState<"asc" | "desc">("asc");
 
-  const sorted = useMemo(() => {
-    if (!sortKey) return rows;
-    const col = columns.find((c) => c.key === sortKey);
-    if (!col) return rows;
-    const getter = col.sortValue ?? ((r: T) => (r as any)[sortKey]);
-    return [...rows].sort((a, b) => {
-      const av = getter(a);
-      const bv = getter(b);
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      if (typeof av === "number" && typeof bv === "number") return av - bv;
-      return String(av).localeCompare(String(bv));
-    }).map((r) => r).reverse().reverse(); // keep stable; direction applied below
-  }, [rows, sortKey, columns]);
-
   const finalRows = useMemo(() => {
     if (!sortKey) return rows;
+
     const col = columns.find((c) => c.key === sortKey);
     if (!col) return rows;
+
     const getter = col.sortValue ?? ((r: T) => (r as any)[sortKey]);
-    const sortedAsc = [...rows].sort((a, b) => {
+
+    // 1. Sort the array in ascending order
+    const sorted = [...rows].sort((a, b) => {
       const av = getter(a);
       const bv = getter(b);
+
       if (av == null && bv == null) return 0;
       if (av == null) return 1;
       if (bv == null) return -1;
-      if (typeof av === "number" && typeof bv === "number") return av - bv;
+
+      if (typeof av === "number" && typeof bv === "number") {
+        return av - bv;
+      }
+
       return String(av).localeCompare(String(bv));
     });
-    return dir === "asc" ? sortedAsc : sortedAsc.reverse();
+
+    // 2. Reverse if direction is desc
+    return dir === "asc" ? sorted : sorted.reverse();
   }, [rows, sortKey, dir, columns]);
 
   const toggle = (key: string) => {

@@ -1,8 +1,13 @@
-export function Spinner({ label = "Loading…" }: { label?: string }) {
-  return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-ink-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-brand-600" />
-      {label}
-    </div>
-  );
+import { Loader2 } from "lucide-react";
+
+interface SpinnerProps {
+  size?: number | "sm" | "md" | "lg";
+  className?: string;
+}
+
+export function Spinner({ size = "md", className }: SpinnerProps) {
+  const sizeClass = typeof size === "number" ? size : 
+    size === "sm" ? 16 : size === "lg" ? 32 : 24;
+
+  return <Loader2 size={sizeClass} className={`animate-spin ${className}`} />;
 }

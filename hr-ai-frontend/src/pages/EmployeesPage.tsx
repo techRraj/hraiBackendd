@@ -16,14 +16,13 @@ import { ExportButton } from "../components/ui/ExportButton";
 import { DataTable } from "../components/ui/DataTable";
 import { ImportEmployeesModal } from "../components/ImportEmployeesModal";
 
-const [importOpen, setImportOpen] = useState(false);
-
 export default function EmployeesPage() {
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false); // ✅ Moved inside the component
 
   const employees = useQuery({
     queryKey: ["employees", page, q],
@@ -64,21 +63,18 @@ export default function EmployeesPage() {
 
   return (
     <div className="space-y-5">
-      <Button variant="secondary" onClick={() => setImportOpen(true)}>
-    <Upload size={15} /> Import CSV
-</Button>
-<ImportEmployeesModal open={importOpen} onClose={() => setImportOpen(false)} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-ink-900">
-            Employees
-          </h1>
-          <p className="text-sm text-ink-500">
-            Manage your team directory.
-          </p>
+          <h1 className="text-xl font-semibold text-ink-900">Employees</h1>
+          <p className="text-sm text-ink-500">Manage your team directory.</p>
         </div>
 
         <div className="flex gap-2">
+          {/* ✅ Import button moved into the header actions */}
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+            <Upload size={15} /> Import CSV
+          </Button>
+
           <ExportButton
             path="/employees/export/excel"
             filename="employees.xlsx"
@@ -138,8 +134,7 @@ export default function EmployeesPage() {
                   key: "name",
                   header: "Name",
                   sortable: true,
-                  sortValue: (e) =>
-                    `${e.first_name} ${e.last_name}`,
+                  sortValue: (e) => `${e.first_name} ${e.last_name}`,
                   render: (e) => (
                     <Link
                       to={`/employees/${e.id}`}
@@ -168,9 +163,7 @@ export default function EmployeesPage() {
                     <Button
                       variant="ghost"
                       onClick={() => {
-                        if (
-                          confirm("Delete this employee?")
-                        ) {
+                        if (confirm("Delete this employee?")) {
                           remove.mutate(e.id);
                         }
                       }}
@@ -193,9 +186,7 @@ export default function EmployeesPage() {
         )}
 
         <div className="flex items-center justify-between border-t border-ink-200 px-4 py-3 text-sm text-ink-500">
-          <span>
-            {employees.data?.total ?? 0} total
-          </span>
+          <span>{employees.data?.total ?? 0} total</span>
 
           <div className="flex gap-2">
             <Button
@@ -208,10 +199,7 @@ export default function EmployeesPage() {
 
             <Button
               variant="secondary"
-              disabled={
-                !!employees.data &&
-                page * 10 >= employees.data.total
-              }
+              disabled={!!employees.data && page * 10 >= employees.data.total}
               onClick={() => setPage((p) => p + 1)}
             >
               Next
@@ -220,16 +208,19 @@ export default function EmployeesPage() {
         </div>
       </div>
 
+      {/* ✅ Import modal rendered once, at the end */}
+      <ImportEmployeesModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+      />
+
       <Modal
         open={open}
         onClose={() => setOpen(false)}
         title="Add Employee"
         footer={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => setOpen(false)}
-            >
+            <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
 
@@ -257,93 +248,53 @@ export default function EmployeesPage() {
           <Input
             label="First Name"
             value={form.first_name}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                first_name: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, first_name: e.target.value })}
           />
 
           <Input
             label="Last Name"
             value={form.last_name}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                last_name: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, last_name: e.target.value })}
           />
 
           <Input
             label="Email"
             type="email"
             value={form.email}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                email: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
 
           <Input
             label="Password"
             type="password"
             value={form.password}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                password: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
 
           <Input
             label="Job Title"
             value={form.job_title}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                job_title: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, job_title: e.target.value })}
           />
 
           <Input
             label="Hire Date"
             type="date"
             value={form.hire_date}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                hire_date: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, hire_date: e.target.value })}
           />
 
           <Input
             label="Salary"
             type="number"
             value={form.salary}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                salary: Number(e.target.value),
-              })
-            }
+            onChange={(e) => setForm({ ...form, salary: Number(e.target.value) })}
           />
 
           <Input
             label="Phone"
             value={form.phone}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                phone: e.target.value,
-              })
-            }
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
           />
 
           <div>

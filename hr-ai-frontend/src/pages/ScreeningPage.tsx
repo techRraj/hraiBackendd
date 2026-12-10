@@ -51,12 +51,14 @@ export default function ScreeningPage() {
       setBusy(false);
     }
   };
-const mode = useQuery({ queryKey: ["ai-mode"], queryFn: screeningApi.aiMode });
+
+  const mode = useQuery({ queryKey: ["ai-mode"], queryFn: screeningApi.aiMode });
+
   return (
     <div className="space-y-5">
       <p className="text-xs text-ink-500">
-  Scoring mode: <span className="font-medium text-ink-700">{mode.data?.embedding_provider ?? "…"}</span>
-</p>
+        Scoring mode: <span className="font-medium text-ink-700">{mode.data?.embedding_provider ?? "…"}</span>
+      </p>
       <div>
         <h1 className="text-xl font-semibold text-ink-900">Resume screening</h1>
         <p className="text-sm text-ink-500">
@@ -115,11 +117,13 @@ const mode = useQuery({ queryKey: ["ai-mode"], queryFn: screeningApi.aiMode });
           )}
 
           <div className="mt-4 flex gap-2">
-            <Button onClick={onScore} disabled={!jobId || !file} loading={busy}>
+            <Button onClick={onScore} disabled={!jobId || !file || busy}>
+              {busy ? <Spinner size="sm" className="mr-2" /> : null}
               Score resume
             </Button>
-            <Button variant="secondary" onClick={onRank} disabled={!jobId} loading={busy}>
-              <UserSearch size={15} /> Rank all candidates
+            <Button variant="secondary" onClick={onRank} disabled={!jobId || busy}>
+              {busy ? <Spinner size="sm" className="mr-2" /> : <UserSearch size={15} className="mr-2" />}
+              Rank all candidates
             </Button>
           </div>
 
