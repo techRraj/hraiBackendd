@@ -33,7 +33,8 @@ class LeaveRead(BaseModel):
     status: LeaveStatus
     decision_note: str | None
 
-    class LeaveBalanceRead(BaseModel):
+
+class LeaveBalanceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     employee_id: int
