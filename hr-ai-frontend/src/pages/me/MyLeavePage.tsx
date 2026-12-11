@@ -2,13 +2,13 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { meApi } from "../../api/me";
+import { api } from "../../api/client";
 import { Spinner } from "../../components/ui/Spinner";
 import { Link } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { Modal } from "../../components/ui/Modal";
 import { Input } from "../../components/ui/Input";
-import { api } from "../../api/client"; // Assuming you have a generic api client
 
 interface LeaveRecord {
   id: number;
@@ -22,10 +22,8 @@ interface LeaveRecord {
 export default function MyLeavePage() {
   const qc = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // Form State
   const [form, setForm] = useState({
-    leave_type: "Casual",
+    leave_type: "Sick",
     start_date: "",
     end_date: "",
     reason: ""
@@ -41,11 +39,12 @@ export default function MyLeavePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["me-leave"] });
       setIsModalOpen(false);
-      setForm({ leave_type: "Casual", start_date: "", end_date: "", reason: "" });
+      setForm({ leave_type: "Sick", start_date: "", end_date: "", reason: "" });
     },
     onError: (err: any) => {
-      const detail = err.response?.data?.detail;
-    alert(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      // ✅ Show exact error from backend (e.g., "No employee record found")
+      const msg = err.response?.data?.detail || "Failed to submit leave";
+      alert(msg);
     }
   });
 
@@ -58,9 +57,7 @@ export default function MyLeavePage() {
         <p className="mt-2 text-sm text-ink-500 max-w-md">
           Your login account is not linked to an Employee record. This is normal for the super-admin system account.
         </p>
-        <Link to="/" className="mt-4">
-          <Button variant="secondary">Back to Dashboard</Button>
-        </Link>
+        <Link to="/" className="mt-4"><Button variant="secondary">Back to Dashboard</Button></Link>
       </div>
     );
   }
@@ -103,24 +100,24 @@ export default function MyLeavePage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-          <Button 
-  loading={createLeave.isPending} 
-  onClick={() => {
-    // ✅ Ensure dates are not empty and reason is at least an empty string
-    if (!form.start_date || !form.end_date) {
-      alert("Please select start and end dates");
-      return;
-    }
-    createLeave.mutate({
-      leave_type: form.leave_type,
-      start_date: form.start_date,
-      end_date: form.end_date,
-      reason: form.reason || "" // ✅ Send empty string instead of undefined
-    });
-  }}
->
-  Submit
-</Button>
+            <Button 
+              loading={createLeave.isPending} 
+              onClick={() => {
+                if (!form.start_date || !form.end_date) {
+                  alert("Please select both start and end dates");
+                  return;
+                }
+                // ✅ Only send these 3 fields - NO employee_id
+                createLeave.mutate({
+                  leave_type: form.leave_type,
+                  start_date: form.start_date,
+                  end_date: form.end_date,
+                  reason: form.reason || ""
+                });
+              }}
+            >
+              Submit
+            </Button>
           </>
         }
       >
@@ -132,8 +129,8 @@ export default function MyLeavePage() {
               value={form.leave_type}
               onChange={(e) => setForm({...form, leave_type: e.target.value})}
             >
-              <option value="Casual">Casual Leave</option>
               <option value="Sick">Sick Leave</option>
+              <option value="Casual">Casual Leave</option>
               <option value="Earned">Earned Leave</option>
             </select>
           </div>

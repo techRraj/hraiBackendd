@@ -12,7 +12,8 @@ from app.services import leave_service, audit_service, email_service, leave_bala
 from fastapi.responses import StreamingResponse
 from app.utils.excel import to_excel
 from pydantic import BaseModel
-
+import logging
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["leave"])
 
 admin_hr = require_roles(Role.admin, Role.hr, Role.manager)
@@ -71,47 +72,45 @@ def cancel_leave(
         raise HTTPException(400, str(exc))
 
 # ✅ FIXED: Removed duplicate definition and cleaned up logic
+
+
 @router.post("/", response_model=LeaveRead, status_code=status.HTTP_201_CREATED)
 def request_leave(
     data: LeaveCreate, 
     db: Session = Depends(get_db), 
     user: User = Depends(get_current_user)
 ):
-    # 1. Find the employee record linked to this user
-    emp = db.scalar(select(Employee).where(Employee.user_id == user.id))
-    if not emp:
-        raise HTTPException(
-            status_code=404, 
-            detail="No employee record found for your account. Please contact HR."
+    try:
+        # ✅ Automatically find employee linked to logged-in user
+        emp = db.scalar(select(Employee).where(Employee.user_id == user.id))
+        
+        if not emp:
+            logger.warning(f"User {user.email} (ID: {user.id}) has no employee record")
+            raise HTTPException(
+                status_code=404, 
+                detail="No employee record found for your account. Please contact HR."
+            )
+            
+        # Create leave request using found employee ID
+        leave_req = LeaveRequest(
+            employee_id=emp.id,
+            leave_type=data.leave_type,
+            start_date=data.start_date,
+            end_date=data.end_date,
+            reason=data.reason or "",
+            status=LeaveStatus.pending
         )
         
-    # 2. Create the leave request
-    leave_req = LeaveRequest(
-        employee_id=emp.id,
-        leave_type=data.leave_type,
-        start_date=data.start_date,
-        end_date=data.end_date,
-        reason=data.reason or "",
-        status=LeaveStatus.pending
-    )
-    
-    db.add(leave_req)
-    db.commit()
-    db.refresh(leave_req)
-
-    # 3. Send Email Notification
-    try:
-        email_service.notify_leave_submitted(
-            user.email,
-            f"{emp.first_name} {emp.last_name}",
-            leave_req.leave_type,
-            str(leave_req.start_date),
-            str(leave_req.end_date),
-        )
+        db.add(leave_req)
+        db.commit()
+        db.refresh(leave_req)
+        return leave_req
+        
+    except HTTPException:
+        raise
     except Exception as e:
-        print(f"Failed to send email: {e}") # Don't crash the request if email fails
-
-    return leave_req
+        logger.error(f"Leave request failed for user {user.id}: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to submit leave request")
 
 @router.get("/", response_model=Page[LeaveRead])
 def list_requests(

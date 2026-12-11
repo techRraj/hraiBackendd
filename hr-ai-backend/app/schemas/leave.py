@@ -1,14 +1,15 @@
+from dataclasses import Field
 from datetime import date
 from pydantic import BaseModel, ConfigDict, model_validator
+from websocket import Optional
 from app.models.leave import LeaveStatus
 
 
 class LeaveCreate(BaseModel):
-    # employee_id: int
-    leave_type: str = "annual"
-    start_date: date
-    end_date: date
-    reason: str | None = ""
+    leave_type: str = Field(..., description="Type of leave (e.g., Sick, Casual)")
+    start_date: date = Field(..., description="Start date in YYYY-MM-DD format")
+    end_date: date = Field(..., description="End date in YYYY-MM-DD format")
+    reason: Optional[str] = Field(default="", description="Reason for leave")
 
     @model_validator(mode="after")
     def check_dates(self):
