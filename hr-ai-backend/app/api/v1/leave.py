@@ -80,7 +80,10 @@ def request_leave(
     # 1. Find the employee record linked to this user
     emp = db.scalar(select(Employee).where(Employee.user_id == user.id))
     if not emp:
-        raise HTTPException(404, "No employee record linked to this account")
+        raise HTTPException(
+            status_code=404, 
+            detail="No employee record found for your account. Please contact HR."
+        )
         
     # 2. Create the leave request
     leave_req = LeaveRequest(

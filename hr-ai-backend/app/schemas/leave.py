@@ -4,7 +4,7 @@ from app.models.leave import LeaveStatus
 
 
 class LeaveCreate(BaseModel):
-    employee_id: int
+    # employee_id: int
     leave_type: str = "annual"
     start_date: date
     end_date: date
