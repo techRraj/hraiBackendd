@@ -1,5 +1,5 @@
-
-from datetime import date, datetime
+from datetime import date
+from calendar import monthrange
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.models.attendance import Attendance
@@ -94,37 +94,48 @@ def department_salary_summary(db: Session) -> list[dict]:
 
 
 def attendance_month_summary(db: Session, year: int, month: int) -> list[dict]:
-    from calendar import monthrange
-    from sqlalchemy import extract
-
     start = date(year, month, 1)
     end = date(year, month, monthrange(year, month)[1])
 
-    rows = db.execute(
-        select(
-            Employee.id,
-            Employee.first_name,
-            Employee.last_name,
-            Employee.employee_code,
-            Attendance.status,
-            func.count(Attendance.id),
-        )
-        .join(Attendance, Attendance.employee_id == Employee.id, isouter=True)
-        .where(Attendance.work_date.between(start, end))
-        .group_by(Employee.id, Attendance.status)
+    # ✅ Step 1: Fetch ALL employees independently — guarantees names/codes are never null
+    employees = db.execute(
+        select(Employee.id, Employee.first_name, Employee.last_name, Employee.employee_code)
+        .order_by(Employee.first_name, Employee.last_name)
     ).all()
 
-    agg: dict[int, dict] = {}
-    for emp_id, first, last, code, status, count in rows:
-        entry = agg.setdefault(emp_id, {
-            "employee_id": emp_id,
-            "employee_name": f"{first} {last}",
-            "employee_code": code,
-            "present": 0, "absent": 0, "late": 0, "leave": 0,
-        })
-        if status in entry:
-            entry[status] = count
+    # ✅ Step 2: Fetch ONLY attendance records within the date range
+    att_rows = db.execute(
+        select(
+            Attendance.employee_id,
+            Attendance.status,
+            func.count(Attendance.id).label("cnt")
+        )
+        .where(Attendance.work_date.between(start, end))
+        .group_by(Attendance.employee_id, Attendance.status)
+    ).all()
 
-    for entry in agg.values():
-        entry["total_days"] = entry["present"] + entry["absent"] + entry["late"] + entry["leave"]
-    return sorted(agg.values(), key=lambda r: r["employee_name"])
+    # ✅ Step 3: Aggregate attendance counts per employee in Python
+    att_map: dict[int, dict[str, int]] = {}
+    for emp_id, status, count in att_rows:
+        if emp_id not in att_map:
+            att_map[emp_id] = {"present": 0, "absent": 0, "late": 0, "leave": 0}
+        if status in att_map[emp_id]:
+            att_map[emp_id][status] += count
+
+    # ✅ Step 4: Build result — every employee included, even with zero attendance
+    result = []
+    for emp_id, first, last, code in employees:
+        stats = att_map.get(emp_id, {"present": 0, "absent": 0, "late": 0, "leave": 0})
+        total_days = stats["present"] + stats["absent"] + stats["late"] + stats["leave"]
+        result.append({
+            "employee_id": emp_id,
+            "employee_name": f"{first or ''} {last or ''}".strip() or "Unknown",
+            "employee_code": code or "N/A",
+            "present": stats["present"],
+            "absent": stats["absent"],
+            "late": stats["late"],
+            "leave": stats["leave"],
+            "total_days": total_days,
+        })
+
+    return sorted(result, key=lambda r: r["employee_name"])

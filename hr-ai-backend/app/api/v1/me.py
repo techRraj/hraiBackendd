@@ -13,7 +13,7 @@ from app.schemas.leave import LeaveRead
 from app.schemas.payroll import PayrollRead
 from app.core.security import hash_password, verify_password
 from pydantic import BaseModel, Field
-
+from typing import Optional
 
 router = APIRouter(prefix="/me", tags=["self-service"])
 
@@ -79,7 +79,7 @@ def my_payslips(db: Session = Depends(get_db), user: User = Depends(get_current_
 
 @router.get("/leave/balance")
 def my_leave_balance(
-    year: int = None,
+    year:  Optional[int] = None,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):

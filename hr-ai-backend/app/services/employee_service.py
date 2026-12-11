@@ -15,9 +15,12 @@ def _next_code(db: Session) -> str:
 def create(db: Session, data: EmployeeCreate) -> Employee:
     if user_service.get_by_email(db, data.email):
         raise ValueError("Email already exists")
+
+    # ✅ Correctly converts string role to Role enum
     user = user_service.create_user(
         db, data.email, data.password, f"{data.first_name} {data.last_name}", Role(data.role)
     )
+
     emp = Employee(
         user_id=user.id,
         employee_code=_next_code(db),
@@ -29,6 +32,7 @@ def create(db: Session, data: EmployeeCreate) -> Employee:
         salary=data.salary,
         phone=data.phone,
     )
+
     db.add(emp)
     db.commit()
     db.refresh(emp)

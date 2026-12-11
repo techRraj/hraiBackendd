@@ -4,7 +4,7 @@ import type { Attendance, LeaveRequest, Payroll } from "../types";
 export const meApi = {
   profile: () => api.get("/me/profile").then((r) => r.data),
   attendance: () => api.get<Attendance[]>("/me/attendance").then((r) => r.data),
-  leave: () => api.get<LeaveRequest[]>("/me/leave").then((r) => r.data),
+   leaves: () => api.get("/me/leave").then((r) => r.data),  
   payslips: () => api.get<Payroll[]>("/me/payslips").then((r) => r.data),
 
    leaveBalance: (year?: number) =>
