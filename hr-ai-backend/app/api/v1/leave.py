@@ -13,7 +13,7 @@ from app.utils.excel import to_excel
 from app.services import leave_balance_service
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/leave", tags=["leave"])
+router = APIRouter( tags=["leave"])
 
 admin_hr = require_roles(Role.admin, Role.hr, Role.manager)
 

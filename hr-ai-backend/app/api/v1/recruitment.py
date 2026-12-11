@@ -10,7 +10,7 @@ from app.schemas.recruitment import (
 )
 from app.services import recruitment_service
 
-router = APIRouter(prefix="/recruitment", tags=["recruitment"])
+router = APIRouter( tags=["recruitment"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 

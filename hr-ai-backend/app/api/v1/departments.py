@@ -7,7 +7,7 @@ from app.models.department import Department
 from app.models.user import Role
 from app.schemas.department import DepartmentCreate, DepartmentRead, DepartmentUpdate
 
-router = APIRouter(prefix="/departments", tags=["departments"])
+router = APIRouter(tags=["departments"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 

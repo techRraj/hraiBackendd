@@ -9,7 +9,7 @@ from app.services import employee_service, audit_service
 from fastapi.responses import StreamingResponse, Response
 from app.utils.excel import to_excel
 
-router = APIRouter(prefix="/employees", tags=["employees"])
+router = APIRouter(tags=["employees"])
 
 admin_hr = require_roles(Role.admin, Role.hr)
 

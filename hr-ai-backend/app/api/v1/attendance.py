@@ -8,7 +8,7 @@ from app.schemas.attendance import AttendanceCreate, AttendanceRead
 from app.services import attendance_service
 from fastapi.responses import StreamingResponse
 from app.utils.excel import to_excel
-router = APIRouter(prefix="/attendance", tags=["attendance"])
+router = APIRouter( tags=["attendance"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 

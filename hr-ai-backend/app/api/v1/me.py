@@ -15,7 +15,7 @@ from app.core.security import hash_password, verify_password
 from pydantic import BaseModel, Field
 from typing import Optional
 
-router = APIRouter(prefix="/me", tags=["self-service"])
+router = APIRouter( tags=["self-service"])
 
 class ChangePasswordIn(BaseModel):
     current_password: str

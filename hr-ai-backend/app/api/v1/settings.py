@@ -6,7 +6,7 @@ from app.core.database import get_db
 from app.models.user import Role
 from app.services import settings_service
 
-router = APIRouter(prefix="/settings", tags=["settings"])
+router = APIRouter( tags=["settings"])
 admin_hr = require_roles(Role.admin, Role.hr)
 admin_only = require_roles(Role.admin)
 

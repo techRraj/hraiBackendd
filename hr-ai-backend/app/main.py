@@ -12,21 +12,33 @@ from app.models.user import User, Role
 from app.services import user_service
 
 logger = logging.getLogger(__name__)
-
+# backend/app/main.py
 def _bootstrap_admin() -> None:
     try:
         with SessionLocal() as db:
             user = db.scalar(select(User).where(User.email == settings.FIRST_ADMIN_EMAIL))
+            
             if not user:
-                user_service.create_user(db, settings.FIRST_ADMIN_EMAIL, settings.FIRST_ADMIN_PASSWORD, "System Admin", Role.admin)
-                logger.info("✅ Bootstrap admin created")
+                logger.info("Creating new admin user...")
+                user_service.create_user(
+                    db, 
+                    settings.FIRST_ADMIN_EMAIL, 
+                    settings.FIRST_ADMIN_PASSWORD, 
+                    "System Admin", 
+                    Role.admin
+                )
             else:
+                # ✅ Force update the role to ensure it's never NULL
                 if user.role != Role.admin:
+                    logger.info(f"Updating role for {user.email} to admin")
                     user.role = Role.admin
                     db.commit()
-                    logger.info("✅ Admin role enforced")
+                    
+            logger.info("✅ Admin check complete")
     except Exception as e:
         logger.error(f"❌ Bootstrap admin failed: {e}")
+        import traceback
+        traceback.print_exc() # This will show the exact error in Render logs
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):

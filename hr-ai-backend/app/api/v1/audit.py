@@ -5,7 +5,7 @@ from app.core.database import get_db
 from app.models.user import Role
 from app.services import audit_service
 
-router = APIRouter(prefix="/audit", tags=["audit"])
+router = APIRouter( tags=["audit"])
 admin_only = require_roles(Role.admin)
 
 

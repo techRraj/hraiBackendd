@@ -7,7 +7,7 @@ from app.models.user import Role
 from app.services import screening_service
 from app.utils.resume_parser import extract_text
 
-router = APIRouter(prefix="/screening", tags=["screening"])
+router = APIRouter( tags=["screening"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 

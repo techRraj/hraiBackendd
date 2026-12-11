@@ -9,7 +9,7 @@ from app.models.policy import PolicyDocument, PolicyChunk
 from app.models.user import Role
 from app.schemas.ai import AskRequest, AskResponse, PolicyIngestRequest
 
-router = APIRouter(prefix="/ai", tags=["ai"])
+router = APIRouter( tags=["ai"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 

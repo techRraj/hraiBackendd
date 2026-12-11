@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.api.deps import require_roles
+from app.api.deps import get_current_user, require_roles
 from app.core.database import get_db
 from app.core.security import hash_password
 from app.models.user import Role, User
@@ -9,7 +9,7 @@ from app.schemas.user import UserRead
 from pydantic import BaseModel, EmailStr, Field
 from app.services import email_service
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter( tags=["users"])
 admin_only = require_roles(Role.admin)
 
 
@@ -60,3 +60,7 @@ def reset_password(user_id: int, data: AdminResetPasswordIn, db: Session = Depen
     email_service.notify_password_reset(user.email, data.new_password)
     
     return user
+
+@router.get("/debug-role")
+def debug_role(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return {"email": current_user.email, "role": current_user.role.value if current_user.role else "NULL"}
