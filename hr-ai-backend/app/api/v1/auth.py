@@ -19,10 +19,7 @@ from app.schemas.user import UserRead
 from app.services import user_service, audit_service
 from app.api.deps import get_current_user
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["auth"],
-)
+router = APIRouter()
 
 @router.post("/login", response_model=TokenPair)
 def login(
