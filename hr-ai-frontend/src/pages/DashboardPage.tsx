@@ -1,3 +1,4 @@
+// src/pages/DashboardPage.tsx
 import { useQuery } from "@tanstack/react-query";
 import { Users, Building2, ClipboardList, Wallet, CalendarCheck } from "lucide-react";
 import { reportsApi } from "../api/reports";
@@ -20,8 +21,19 @@ export default function DashboardPage() {
   const kpi = useQuery({ queryKey: ["dashboard-kpi"], queryFn: reportsApi.dashboard });
   const depts = useQuery({ queryKey: ["dept-salary"], queryFn: reportsApi.departmentSalary });
 
-  if (kpi.isLoading) return <Spinner />;
-  const d = kpi.data!;
+  // ✅ FIX: Handle loading and error states before accessing data
+  if (kpi.isLoading || depts.isLoading) return <Spinner />;
+  
+  if (kpi.isError || !kpi.data) {
+    return (
+      <div className="p-6 text-center text-red-600">
+        <h2 className="text-lg font-semibold">Failed to load dashboard</h2>
+        <p>Please check your connection or permissions.</p>
+      </div>
+    );
+  }
+
+  const d = kpi.data;
 
   return (
     <div className="space-y-6">
@@ -34,7 +46,7 @@ export default function DashboardPage() {
         <Stat label="Employees" value={d.total_employees} icon={Users} />
         <Stat label="Departments" value={d.total_departments} icon={Building2} />
         <Stat label="Pending leave" value={d.pending_leave} icon={ClipboardList} />
-        <Stat label="Payroll this month" value={d.payroll_total_this_month.toLocaleString()} icon={Wallet} />
+        <Stat label="Payroll this month" value={`₹${d.payroll_total_this_month.toLocaleString()}`} icon={Wallet} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

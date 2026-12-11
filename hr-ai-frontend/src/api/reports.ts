@@ -1,3 +1,4 @@
+// src/api/reports.ts
 import { api } from "./client";
 
 export interface DashboardKPI {
@@ -30,8 +31,12 @@ export interface AttendanceSummary {
 }
 
 export const reportsApi = {
+  // ✅ Ensure this matches the backend route: /api/v1/reports/dashboard
   dashboard: () => api.get<DashboardKPI>("/reports/dashboard").then((r) => r.data),
+  
+  // ✅ Ensure this matches: /api/v1/reports/departments/salary
   departmentSalary: () => api.get<DepartmentSalary[]>("/reports/departments/salary").then((r) => r.data),
+  
   attendanceMonthly: (year: number, month: number) =>
     api.get<AttendanceSummary[]>("/reports/attendance/monthly", { params: { year, month } }).then((r) => r.data),
 };
