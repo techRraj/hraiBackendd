@@ -39,22 +39,20 @@ async def lifespan(_: FastAPI):
         _bootstrap_admin()
     except Exception as e:
         logger.error(f"❌ Startup failed: {e}")
-        # Don't raise — let the server start so Render can detect the port
-        # You'll see the error in logs and fix env vars
     yield
     logger.info(">>> Shutting down...")
 
 
 app = FastAPI(title=settings.APP_NAME, version="0.1.0", lifespan=lifespan)
 
-origins = [
-    "https://hrmsai-mocha.vercel.app",
-    "http://localhost:5173",
-]
-
+# ✅ FIXED: Dynamic CORS for all Vercel previews + production + localhost
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=[
+        "http://localhost:5173",
+        "https://hrmsai-mocha.vercel.app",
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app$",  # Matches ALL Vercel preview URLs
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
