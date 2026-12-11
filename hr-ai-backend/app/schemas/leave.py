@@ -8,7 +8,7 @@ class LeaveCreate(BaseModel):
     leave_type: str = "annual"
     start_date: date
     end_date: date
-    reason: str | None = None
+    reason: str | None = ""
 
     @model_validator(mode="after")
     def check_dates(self):

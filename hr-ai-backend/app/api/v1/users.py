@@ -67,10 +67,10 @@ def debug_role(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
 @router.post("/fix-admin-role")
 def fix_admin_role(db: Session = Depends(get_db)):
-    from app.models.user import Role
+    from app.models.user import Role, User
     user = db.query(User).filter(User.email == "admin@hr.local").first()
     if user:
         user.role = Role.admin
         db.commit()
-        return {"message": "Role updated to admin"}
-    return {"message": "User not found"}
+        return {"message": "Role updated to admin. Please log out and log back in."}
+    return {"message": "Admin user not found."}

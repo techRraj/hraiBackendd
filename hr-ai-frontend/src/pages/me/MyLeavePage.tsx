@@ -44,7 +44,8 @@ export default function MyLeavePage() {
       setForm({ leave_type: "Casual", start_date: "", end_date: "", reason: "" });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.detail || "Failed to submit leave");
+      const detail = err.response?.data?.detail;
+    alert(typeof detail === 'string' ? detail : JSON.stringify(detail));
     }
   });
 
@@ -102,12 +103,24 @@ export default function MyLeavePage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-            <Button 
-              loading={createLeave.isPending} 
-              onClick={() => createLeave.mutate(form)}
-            >
-              Submit
-            </Button>
+          <Button 
+  loading={createLeave.isPending} 
+  onClick={() => {
+    // ✅ Ensure dates are not empty and reason is at least an empty string
+    if (!form.start_date || !form.end_date) {
+      alert("Please select start and end dates");
+      return;
+    }
+    createLeave.mutate({
+      leave_type: form.leave_type,
+      start_date: form.start_date,
+      end_date: form.end_date,
+      reason: form.reason || "" // ✅ Send empty string instead of undefined
+    });
+  }}
+>
+  Submit
+</Button>
           </>
         }
       >
