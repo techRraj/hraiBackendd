@@ -16,8 +16,11 @@ logger = logging.getLogger(__name__)
 def _bootstrap_admin() -> None:
     try:
         with SessionLocal() as db:
-            exists = db.scalar(select(User).where(User.email == settings.FIRST_ADMIN_EMAIL))
-            if not exists:
+            # 1. Check if the admin user already exists
+            user = db.scalar(select(User).where(User.email == settings.FIRST_ADMIN_EMAIL))
+            
+            if not user:
+                # 2. Create the user if they are missing
                 user_service.create_user(
                     db,
                     settings.FIRST_ADMIN_EMAIL,
@@ -26,6 +29,14 @@ def _bootstrap_admin() -> None:
                     Role.admin,
                 )
                 logger.info("✅ Bootstrap admin created")
+            else:
+                # 3. ✅ CRITICAL FIX: Enforce the admin role even if the user exists
+                # This prevents 403 errors if the role was accidentally changed in the DB
+                if user.role != Role.admin:
+                    user.role = Role.admin
+                    db.commit()
+                    logger.info("✅ Admin role enforced for existing user")
+                    
     except Exception as e:
         logger.error(f"❌ Bootstrap admin failed: {e}")
 
@@ -34,8 +45,11 @@ def _bootstrap_admin() -> None:
 async def lifespan(_: FastAPI):
     logger.info(">>> Starting up...")
     try:
+        # Create all tables (safe to run multiple times)
         Base.metadata.create_all(bind=engine)
         logger.info(">>> Database tables ready")
+        
+        # Ensure the super-admin account exists and has the right permissions
         _bootstrap_admin()
     except Exception as e:
         logger.error(f"❌ Startup failed: {e}")

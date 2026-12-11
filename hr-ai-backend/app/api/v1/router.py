@@ -1,19 +1,22 @@
 from fastapi import APIRouter
 from app.api.v1 import (
-    ai, attendance, auth, departments, employees, leave, payroll, recruitment,reports, screening, users,audit,settings,
+    ai, attendance, auth, departments, employees, leave, payroll, 
+    recruitment, reports, screening, users, audit, settings, me
 )
 
 api_router = APIRouter()
-api_router.include_router(audit.router)
-api_router.include_router(users.router)
-api_router.include_router(settings.router)
-api_router.include_router(screening.router)
-api_router.include_router(reports.router)
-api_router.include_router(auth.router)
-api_router.include_router(employees.router)
-api_router.include_router(departments.router)
-api_router.include_router(attendance.router)
-api_router.include_router(leave.router)
-api_router.include_router(payroll.router)
-api_router.include_router(recruitment.router)
-api_router.include_router(ai.router)
+
+api_router.include_router(auth.router, prefix="/auth")
+api_router.include_router(users.router, prefix="/users")
+api_router.include_router(employees.router, prefix="/employees")
+api_router.include_router(departments.router, prefix="/departments")
+api_router.include_router(attendance.router, prefix="/attendance")
+api_router.include_router(leave.router, prefix="/leave")
+api_router.include_router(payroll.router, prefix="/payroll")
+api_router.include_router(recruitment.router, prefix="/recruitment")
+api_router.include_router(screening.router, prefix="/screening")
+api_router.include_router(reports.router, prefix="/reports")
+api_router.include_router(audit.router, prefix="/audit")
+api_router.include_router(settings.router, prefix="/settings")
+api_router.include_router(ai.router, prefix="/ai")
+api_router.include_router(me.router, prefix="/me")  # ✅ ADDED THIS LINE

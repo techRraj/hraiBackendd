@@ -1,15 +1,12 @@
 # backend/app/api/v1/reports.py
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.deps import require_roles, get_current_user # Import get_current_user for safety
+from app.api.deps import require_roles
 from app.core.database import get_db
 from app.models.user import Role
 from app.services import reports_service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
-
-# ✅ Temporarily use get_current_user instead of require_roles to debug 403/404 issues
-# Once working, switch back to: admin_hr = require_roles(Role.admin, Role.hr)
 admin_hr = require_roles(Role.admin, Role.hr)
 
 @router.get("/dashboard")
@@ -28,3 +25,12 @@ def attendance_monthly(
     _=Depends(admin_hr),
 ):
     return reports_service.attendance_month_summary(db, year, month)
+
+# ✅ ADD THIS MISSING ENDPOINT
+@router.get("/ai-mode")
+def ai_mode():
+    try:
+        from app.ai.embeddings import provider_name
+        return {"embedding_provider": provider_name()}
+    except ImportError:
+        return {"embedding_provider": "local"}
