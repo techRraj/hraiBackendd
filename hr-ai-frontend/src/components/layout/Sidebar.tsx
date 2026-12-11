@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Users, Building2, CalendarCheck, ClipboardList,
   Wallet, Briefcase, UserSearch, User, CalendarDays, BadgeDollarSign,
-  ShieldCheck, Settings, X, ScrollText, // Ensure ScrollText is imported
+  ShieldCheck, Settings, ScrollText, X,
 } from "lucide-react";
 import { useAuth } from "../../store/auth";
 import { canManagePeople, canApproveLeave, canScreenResumes, isAdmin } from "../../lib/roles";
@@ -36,13 +36,8 @@ const selfLinks: NavItem[] = [
 
 const adminLinks: NavItem[] = [
   { to: "/users", label: "Users", icon: ShieldCheck, show: isAdmin },
+  { to: "/audit", label: "Audit log", icon: ScrollText, show: isAdmin },
   { to: "/settings", label: "Settings", icon: Settings, show: canManagePeople },
-  { 
-    to: "/audit", 
-    label: "Audit log", 
-    icon: ScrollText, 
-    show: isAdmin 
-  },
 ];
 
 function Section({ title, items, role, onClick }: { title: string; items: NavItem[]; role: Role; onClick: () => void }) {

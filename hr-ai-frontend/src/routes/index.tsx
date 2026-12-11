@@ -15,12 +15,13 @@ import RecruitmentPage from "../pages/RecruitmentPage";
 import ScreeningPage from "../pages/ScreeningPage";
 import UsersPage from "../pages/UsersPage";
 import SettingsPage from "../pages/me/SettingsPage";
+import AuditPage from "../pages/AuditPage";
 import MyProfilePage from "../pages/me/MyProfilePage";
 import MyAttendancePage from "../pages/me/MyAttendancePage";
 import MyLeavePage from "../pages/me/MyLeavePage";
 import MyPayslipsPage from "../pages/me/MyPayslipsPage";
 import NotFoundPage from "../pages/NotFoundPage";
-import AuditPage from "../pages/AuditPage"; // Import the AuditPage component
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   {
@@ -43,7 +44,7 @@ export const router = createBrowserRouter([
               { path: "/payroll", element: <PayrollPage /> },
               { path: "/recruitment", element: <RecruitmentPage /> },
               { path: "/screening", element: <ScreeningPage /> },
-               { path: "/audit", element: <AuditPage /> },
+              { path: "/settings", element: <SettingsPage /> },
             ],
           },
 
@@ -56,7 +57,10 @@ export const router = createBrowserRouter([
           // Admin-only
           {
             element: <RequireRole allowed={["admin"]} />,
-            children: [{ path: "/users", element: <UsersPage /> }],
+            children: [
+              { path: "/users", element: <UsersPage /> },
+              { path: "/audit", element: <AuditPage /> },
+            ],
           },
 
           // Self-service (all roles)
@@ -64,12 +68,6 @@ export const router = createBrowserRouter([
           { path: "/me/attendance", element: <MyAttendancePage /> },
           { path: "/me/leave", element: <MyLeavePage /> },
           { path: "/me/payslips", element: <MyPayslipsPage /> },
-
-          // Settings — admin+hr
-          {
-            element: <RequireRole allowed={["admin", "hr"]} />,
-            children: [{ path: "/settings", element: <SettingsPage /> }],
-          },
         ],
       },
     ],
