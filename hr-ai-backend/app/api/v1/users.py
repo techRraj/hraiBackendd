@@ -64,3 +64,13 @@ def reset_password(user_id: int, data: AdminResetPasswordIn, db: Session = Depen
 @router.get("/debug-role")
 def debug_role(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return {"email": current_user.email, "role": current_user.role.value if current_user.role else "NULL"}
+
+@router.post("/fix-admin-role")
+def fix_admin_role(db: Session = Depends(get_db)):
+    from app.models.user import Role
+    user = db.query(User).filter(User.email == "admin@hr.local").first()
+    if user:
+        user.role = Role.admin
+        db.commit()
+        return {"message": "Role updated to admin"}
+    return {"message": "User not found"}

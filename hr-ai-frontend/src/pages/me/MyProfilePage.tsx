@@ -9,7 +9,6 @@ export default function MyProfilePage() {
 
   if (q.isLoading) return <Spinner />;
 
-  // Catch the 404 (Admin has no employee record)
   if (q.isError || !q.data) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -17,16 +16,12 @@ export default function MyProfilePage() {
         <p className="mt-2 text-sm text-ink-500 max-w-md">
           Your login account is not linked to an Employee record. This is normal for the super-admin system account.
         </p>
-        <Link to="/" className="mt-4">
-          <Button variant="secondary">Back to Dashboard</Button>
-        </Link>
+        <Link to="/" className="mt-4"><Button variant="secondary">Back to Dashboard</Button></Link>
       </div>
     );
   }
 
   const { employee, user } = q.data;
-
-  // Safe initials fallback in case first/last name is missing
   const initials = `${(employee.first_name?.[0] ?? "")}${(employee.last_name?.[0] ?? "")}`.toUpperCase();
 
   const fields = [
@@ -48,9 +43,7 @@ export default function MyProfilePage() {
             {initials || "?"}
           </div>
           <div>
-            <p className="text-base font-semibold text-ink-900">
-              {employee.first_name} {employee.last_name}
-            </p>
+            <p className="text-base font-semibold text-ink-900">{employee.first_name} {employee.last_name}</p>
             <p className="text-xs text-ink-500">{employee.job_title}</p>
           </div>
         </div>

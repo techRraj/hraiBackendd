@@ -7,7 +7,7 @@ class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     email: EmailStr
-    full_name: str
-    role: Role
+    role: Role | None = None  # ✅ Allow NULL roles temporarily to stop the 500 crash
+    full_name: str | None = None
     is_active: bool
     created_at: datetime

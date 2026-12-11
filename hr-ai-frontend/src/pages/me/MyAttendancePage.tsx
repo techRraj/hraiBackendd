@@ -5,8 +5,16 @@ import { Link } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 
+interface AttendanceRecord {
+  id: number;
+  work_date: string;
+  check_in: string | null;
+  check_out: string | null;
+  status: "present" | "absent" | "late" | "leave";
+}
+
 export default function MyAttendancePage() {
-  const q = useQuery({ queryKey: ["me-attendance"], queryFn: meApi.attendance });
+  const q = useQuery<AttendanceRecord[]>({ queryKey: ["me-attendance"], queryFn: meApi.attendance });
 
   if (q.isLoading) return <Spinner />;
 
@@ -32,7 +40,7 @@ export default function MyAttendancePage() {
           <p className="text-sm text-ink-500">No attendance records yet.</p>
         ) : (
           <ul className="divide-y divide-ink-100">
-            {attendance.map((a: any) => (
+            {attendance.map((a) => (
               <li key={a.id} className="flex items-center justify-between py-3">
                 <div>
                   <p className="text-sm font-medium text-ink-900">{a.work_date}</p>

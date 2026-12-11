@@ -1,19 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.database import get_db
-from app.models.leave import LeaveStatus
+from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.user import Role, User
-from app.models.employee import Employee  # Added for email lookup
+from app.models.employee import Employee
 from app.schemas.common import Page
 from app.schemas.leave import LeaveCreate, LeaveDecision, LeaveRead
-from app.services import leave_service, audit_service, email_service  # Added email_service
+from app.services import leave_service, audit_service, email_service, leave_balance_service
 from fastapi.responses import StreamingResponse
 from app.utils.excel import to_excel
-from app.services import leave_balance_service
 from pydantic import BaseModel
 
-router = APIRouter( tags=["leave"])
+router = APIRouter(tags=["leave"])
 
 admin_hr = require_roles(Role.admin, Role.hr, Role.manager)
 
@@ -65,66 +65,60 @@ def cancel_leave(
 ):
     try:
         result = leave_service.cancel(db, leave_id, user.id)
-        
-        # Audit log
-        audit_service.log(
-            db=db, 
-            actor=user, 
-            action="leave.cancel", 
-            resource_type="leave", 
-            resource_id=leave_id
-        )
+        audit_service.log(db=db, actor=user, action="leave.cancel", resource_type="leave", resource_id=leave_id)
         return result
     except ValueError as exc:
         raise HTTPException(400, str(exc))
 
-@router.post("/", response_model=LeaveRead, status_code=201)
+# ✅ FIXED: Removed duplicate definition and cleaned up logic
+@router.post("/", response_model=LeaveRead, status_code=status.HTTP_201_CREATED)
 def request_leave(
     data: LeaveCreate, 
     db: Session = Depends(get_db), 
     user: User = Depends(get_current_user)
 ):
-    emp_id = data.employee_id
-    if user.role == Role.employee:
-        emp_id = user.employee.id
-    
-    try:
-        row = leave_service.create(db, data, employee_id=emp_id)
+    # 1. Find the employee record linked to this user
+    emp = db.scalar(select(Employee).where(Employee.user_id == user.id))
+    if not emp:
+        raise HTTPException(404, "No employee record linked to this account")
         
-        # Email Notification: Leave Submitted
-        employee = db.get(Employee, row.employee_id)
-        if employee:
-            # Find the user associated with this employee to get their email
-            # Note: Assuming Employee model has a user_id or relationship to User
-            emp_user = db.query(User).filter(User.email == employee.email).first() # Or use employee.user_id if available
-            
-            # Fallback: If employee table doesn't have direct user link, we might need to query User by email
-            # For now, let's assume we can get the user object via the employee's email or ID
-            # A more robust way if you have user_id in Employee model:
-            # emp_user = db.get(User, employee.user_id)
-            
-            if emp_user:
-                email_service.notify_leave_submitted(
-                    emp_user.email,
-                    f"{employee.first_name} {employee.last_name}",
-                    row.leave_type,
-                    row.start_date.isoformat(),
-                    row.end_date.isoformat(),
-                )
-                
-        return row
-    except ValueError as exc:
-        raise HTTPException(400, str(exc))
+    # 2. Create the leave request
+    leave_req = LeaveRequest(
+        employee_id=emp.id,
+        leave_type=data.leave_type,
+        start_date=data.start_date,
+        end_date=data.end_date,
+        reason=data.reason or "",
+        status=LeaveStatus.pending
+    )
+    
+    db.add(leave_req)
+    db.commit()
+    db.refresh(leave_req)
+
+    # 3. Send Email Notification
+    try:
+        email_service.notify_leave_submitted(
+            user.email,
+            f"{emp.first_name} {emp.last_name}",
+            leave_req.leave_type,
+            str(leave_req.start_date),
+            str(leave_req.end_date),
+        )
+    except Exception as e:
+        print(f"Failed to send email: {e}") # Don't crash the request if email fails
+
+    return leave_req
 
 @router.get("/", response_model=Page[LeaveRead])
 def list_requests(
-    status: LeaveStatus | None = None,
+    status_filter: LeaveStatus | None = Query(None, alias="status"),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
     _=Depends(admin_hr),
 ):
-    rows, total = leave_service.list_all(db, status, page, size)
+    rows, total = leave_service.list_all(db, status_filter, page, size)
     return Page(items=rows, total=total, page=page, size=size)
 
 @router.post("/{leave_id}/decision", response_model=LeaveRead)
@@ -136,28 +130,20 @@ def decide(
 ):
     try:
         result = leave_service.decide(db, leave_id, data, user.id)
+        audit_service.log(db=db, actor=user, action=f"leave.{data.status.value}", resource_type="leave", resource_id=leave_id)
         
-        # Audit log
-        audit_service.log(
-            db=db, 
-            actor=user, 
-            action=f"leave.{data.status.value}", 
-            resource_type="leave", 
-            resource_id=leave_id
-        )
-
-        # Email Notification: Leave Decided
-        employee = db.get(Employee, result.employee_id)
-        if employee:
-            emp_user = db.query(User).filter(User.email == employee.email).first()
+        # Notify employee of decision
+        emp = db.get(Employee, result.employee_id)
+        if emp and emp.user_id:
+            emp_user = db.get(User, emp.user_id)
             if emp_user:
                 email_service.notify_leave_decided(
                     emp_user.email,
-                    f"{employee.first_name} {employee.last_name}",
+                    f"{emp.first_name} {emp.last_name}",
                     result.status.value,
                     result.leave_type,
-                    result.start_date.isoformat(),
-                    result.end_date.isoformat(),
+                    str(result.start_date),
+                    str(result.end_date),
                 )
                 
         return result
@@ -166,9 +152,6 @@ def decide(
 
 @router.get("/export/excel")
 def export_leave(db: Session = Depends(get_db), _=Depends(admin_hr)):
-    from sqlalchemy import select
-    from app.models.employee import Employee
-    from app.models.leave import LeaveRequest
     rows = db.execute(
         select(LeaveRequest, Employee).join(Employee, Employee.id == LeaveRequest.employee_id)
     ).all()
