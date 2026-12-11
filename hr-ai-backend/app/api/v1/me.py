@@ -14,9 +14,11 @@ from app.schemas.payroll import PayrollRead
 from app.core.security import hash_password, verify_password
 from pydantic import BaseModel, Field
 from typing import Optional
-
+from app.services import user_service
 router = APIRouter( tags=["self-service"])
 
+
+router = APIRouter(tags=["self-service"]) # ✅ No prefix here
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8)

@@ -7,7 +7,6 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 
-# ✅ Ensure auth is included with prefix="/auth"
 api_router.include_router(auth.router, prefix="/auth")
 api_router.include_router(users.router, prefix="/users")
 api_router.include_router(employees.router, prefix="/employees")
@@ -21,4 +20,4 @@ api_router.include_router(reports.router, prefix="/reports")
 api_router.include_router(audit.router, prefix="/audit")
 api_router.include_router(settings.router, prefix="/settings")
 api_router.include_router(ai.router, prefix="/ai")
-api_router.include_router(me.router, prefix="/me")
+api_router.include_router(me.router, prefix="/me") # ✅ This creates /api/v1/me/...
