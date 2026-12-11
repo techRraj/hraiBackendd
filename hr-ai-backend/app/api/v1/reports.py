@@ -6,7 +6,7 @@ from app.core.database import get_db
 from app.models.user import Role
 from app.services import reports_service
 
-router = APIRouter(prefix="/reports", tags=["reports"])
+router = APIRouter() # No prefix here, it's added in router.py
 admin_hr = require_roles(Role.admin, Role.hr)
 
 @router.get("/dashboard")
@@ -26,7 +26,6 @@ def attendance_monthly(
 ):
     return reports_service.attendance_month_summary(db, year, month)
 
-# ✅ ADD THIS MISSING ENDPOINT
 @router.get("/ai-mode")
 def ai_mode():
     try:
