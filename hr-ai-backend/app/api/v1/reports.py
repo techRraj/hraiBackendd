@@ -50,3 +50,11 @@ def department_salary(db: Session = Depends(get_db), current_user: User = Depend
     if current_user.role not in [Role.admin, Role.hr]:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     return reports_service.department_salary_summary(db)
+
+@router.get("/ai-mode")
+def ai_mode():
+    try:
+        from app.ai.embeddings import provider_name
+        return {"embedding_provider": provider_name()}
+    except ImportError:
+        return {"embedding_provider": "local"}
