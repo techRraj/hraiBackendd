@@ -24,7 +24,7 @@ async def _send(to: str, subject: str, html: str) -> None:
         return
     
     msg = EmailMessage()
-    msg["From"] = settings.SMTP_FROM
+    msg["From"] = f"HRMS AI <{settings.SMTP_USER}>"
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content("This email requires an HTML-capable client.")
