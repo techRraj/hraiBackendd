@@ -1,5 +1,5 @@
 # backend/app/api/v1/reports.py
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends,Query, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.api.deps import get_current_user
@@ -58,3 +58,17 @@ def ai_mode():
         return {"embedding_provider": provider_name()}
     except ImportError:
         return {"embedding_provider": "local"}
+
+    # ✅ ADD THIS MISSING ENDPOINT TO FIX THE 404
+@router.get("/attendance/monthly")
+def attendance_monthly(
+    year: int = Query(..., ge=2000),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Get monthly attendance summary. Accessible by all roles."""
+    try:
+        return reports_service.attendance_month_summary(db, year, month)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

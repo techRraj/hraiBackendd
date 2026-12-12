@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, logger
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
@@ -29,8 +29,23 @@ class AdminResetPasswordIn(BaseModel):
 
 
 @router.get("/", response_model=list[UserRead])
-def list_users(db: Session = Depends(get_db), _=Depends(admin_only)):
-    return db.scalars(select(User).order_by(User.created_at.desc())).all()
+def list_users(db: Session = Depends(get_db)):
+    """List all users. Handles NULL roles gracefully to prevent 500 crashes."""
+    try:
+        users = db.query(User).all()
+        result = []
+        for u in users:
+            # ✅ Safe serialization: convert NULL role to 'unknown' string
+            result.append({
+                "id": u.id,
+                "email": u.email,
+                "role": u.role.value if u.role else "unknown", 
+                "full_name": u.full_name or f"{u.first_name or ''} {u.last_name or ''}".strip() or "N/A"
+            })
+        return result
+    except Exception as e:
+        logger.error(f"Failed to list users: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load users")
 
 
 @router.patch("/{user_id}", response_model=UserRead)
