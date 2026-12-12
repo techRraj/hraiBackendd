@@ -1,15 +1,10 @@
 # backend/app/services/email_service.py
-import asyncio
+import smtplib
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from email.message import EmailMessage
-import aiosmtplib
+from email.mime.text import MIMEText
 from app.core.config import settings
 
 log = logging.getLogger(__name__)
-
-# Dedicated thread pool for background email tasks
-_executor = ThreadPoolExecutor(max_workers=2)
 
 
 def _enabled() -> bool:
@@ -17,57 +12,57 @@ def _enabled() -> bool:
     return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD)
 
 
-# backend/app/services/email_service.py - INSIDE _send()
-async def _send(to: str, subject: str, html: str) -> None:
+def send_email(to: str, subject: str, html: str) -> None:
+    """
+    Synchronous email sender using stdlib smtplib.
+    Reliable on Render free tier - no event loop dependencies.
+    """
     if not _enabled():
-        print(f"🔍 EMAIL DEBUG: Disabled. Would have sent '{subject}' to {to}", flush=True)
+        print("🔍 EMAIL DISABLED: Missing SMTP config", flush=True)
         return
-    
-    msg = EmailMessage()
-    msg["From"] = f"HRMS AI <{settings.SMTP_USER}>"
-    msg["To"] = to
-    msg["Subject"] = subject
-    msg.set_content("This email requires an HTML-capable client.")
-    msg.add_alternative(html, subtype="html")
+
+    msg = MIMEText(html, 'html')
+    msg['Subject'] = subject
+    msg['From'] = f"HRMS AI <{settings.SMTP_USER}>"
+    msg['To'] = to
 
     try:
-        print(f"🔍 EMAIL DEBUG: Connecting to {settings.SMTP_HOST}:{settings.SMTP_PORT}...", flush=True)
-        await aiosmtplib.send(
-            msg,
-            hostname=settings.SMTP_HOST,
-            port=settings.SMTP_PORT,
-            username=settings.SMTP_USER,
-            password=settings.SMTP_PASSWORD,
-            start_tls=settings.SMTP_USE_TLS,
-            timeout=30  # ✅ Add explicit timeout to prevent infinite hang
-        )
-        print(f"✅ EMAIL DEBUG: SMTP ACCEPTED email to {to}", flush=True)
-    except aiosmtplib.SMTPRecipientsRefused as e:
-        print(f"❌ EMAIL DEBUG: GMAIL REJECTED recipient {to}: {e.recipients}", flush=True)
+        print(f"🔍 CONNECTING: {settings.SMTP_HOST}:{settings.SMTP_PORT}", flush=True)
+
+        # Use SMTP_SSL for port 465, regular SMTP + starttls for 587
+        if settings.SMTP_PORT == 465:
+            server = smtplib.SMTP_SSL(
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                timeout=30
+            )
+        else:
+            server = smtplib.SMTP(
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                timeout=30
+            )
+            server.starttls()
+
+        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        server.sendmail(settings.SMTP_USER, [to], msg.as_string())
+        server.quit()
+
+        print(f"✅ EMAIL SENT SUCCESSFULLY to {to}", flush=True)
+
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"❌ AUTH FAILED: Invalid App Password or 2FA issue", flush=True)
+    except smtplib.SMTPConnectError as e:
+        print(f"❌ CONNECTION FAILED: Check host/port/firewall", flush=True)
+    except smtplib.SMTPRecipientsRefused as e:
+        print(f"❌ RECIPIENT REFUSED: {e.recipients}", flush=True)
     except Exception as e:
-        print(f"❌ EMAIL DEBUG: SMTP FAILED: {type(e).__name__}: {str(e)}", flush=True)
+        print(f"❌ EMAIL FAILED: {type(e).__name__}: {str(e)}", flush=True)
+
 
 def send_async(to: str, subject: str, html: str) -> None:
-    """
-    Reliable background sender. Uses a thread pool to ensure 
-    the async task executes fully and logs its result.
-    """
-    if not _enabled():
-        log.info("Email disabled — would have sent '%s' to %s", subject, to)
-        return
-        
-    def _run_in_thread():
-        try:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            loop.run_until_complete(_send(to, subject, html))
-        except Exception as e:
-            log.error(f"❌ Email background task crashed: {e}")
-        finally:
-            loop.close()
-
-    # Submit to thread pool so it never blocks the API response
-    _executor.submit(_run_in_thread)
+    """Wrapper to maintain existing function signature."""
+    send_email(to, subject, html)
 
 
 def _wrap(title: str, body: str) -> str:
