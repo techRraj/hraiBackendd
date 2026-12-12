@@ -28,13 +28,13 @@ def score_resume(db: Session, job_id: int, resume_text: str) -> dict:
     job = db.get(JobPosting, job_id)
     if not job: raise ValueError("Job not found")
 
-    # ✅ SAFE AI FALLBACK: Prevents 500 crashes
+    # ✅ SAFE AI FALLBACK: Prevents 500 crashes on Render
     semantic = 0.0
     try:
         from app.ai.assistant import match_resume_to_job
         semantic = match_resume_to_job(job.description, resume_text)
     except Exception as e:
-        logger.warning(f"AI failed, using keywords only: {e}")
+        logger.warning(f"AI scoring failed, using keyword-only: {e}")
 
     overlap = keyword_overlap(job.description, resume_text)
     final = round((semantic * 0.6) + (overlap * 0.4), 4) * 100
