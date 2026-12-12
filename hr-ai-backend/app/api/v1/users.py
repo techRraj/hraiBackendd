@@ -28,26 +28,39 @@ class AdminResetPasswordIn(BaseModel):
     new_password: str = Field(min_length=8)
 
 
-@router.get("/", response_model=list[UserRead])
+
+
+@router.get("/")
 def list_users(db: Session = Depends(get_db)):
-    """List all users. Handles NULL roles gracefully to prevent 500 crashes."""
+    """
+    List all users with SAFE serialization.
+    Prevents 500 errors when users have NULL roles or missing names.
+    """
     try:
         users = db.query(User).all()
         result = []
+        
         for u in users:
-            # ✅ Safe serialization: convert NULL role to 'unknown' string
+            # ✅ Manually build dict to avoid Pydantic validation crashes
             result.append({
                 "id": u.id,
                 "email": u.email,
-                "role": u.role.value if u.role else "unknown", 
-                "full_name": u.full_name or f"{u.first_name or ''} {u.last_name or ''}".strip() or "N/A"
+                # Handle NULL role gracefully
+                "role": u.role.value if u.role else "unknown",
+                # Handle missing name fields
+                "full_name": (u.full_name or 
+                             f"{u.first_name or ''} {u.last_name or ''}".strip() or 
+                             "N/A")
             })
+            
         return result
+        
     except Exception as e:
-        logger.error(f"Failed to list users: {e}")
-        raise HTTPException(status_code=500, detail="Failed to load users")
-
-
+        logger.error(f"CRITICAL: Failed to list users - {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail="Failed to load users. Check server logs."
+        )
 @router.patch("/{user_id}", response_model=UserRead)
 def update_user(user_id: int, data: UserAdminUpdate, db: Session = Depends(get_db), _=Depends(admin_only)):
     user = db.get(User, user_id)
