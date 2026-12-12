@@ -1,3 +1,4 @@
+# backend/app/services/email_service.py
 import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -7,15 +8,17 @@ from app.core.config import settings
 
 log = logging.getLogger(__name__)
 
-# Thread pool for running async email tasks safely in background
+# Dedicated thread pool for background email tasks
 _executor = ThreadPoolExecutor(max_workers=2)
 
 
 def _enabled() -> bool:
+    """Check if SMTP credentials are configured."""
     return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD)
 
 
 async def _send(to: str, subject: str, html: str) -> None:
+    """Async function that actually sends the email via SMTP."""
     if not _enabled():
         log.info("Email disabled — would have sent '%s' to %s", subject, to)
         return
@@ -44,7 +47,7 @@ async def _send(to: str, subject: str, html: str) -> None:
 def send_async(to: str, subject: str, html: str) -> None:
     """
     Reliable background sender. Uses a thread pool to ensure 
-    the async task actually executes and logs its result.
+    the async task executes fully and logs its result.
     """
     if not _enabled():
         log.info("Email disabled — would have sent '%s' to %s", subject, to)
