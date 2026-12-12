@@ -1,7 +1,7 @@
 from dataclasses import Field
 from datetime import date
 from pydantic import BaseModel, ConfigDict, model_validator
-from websocket import Optional
+from typing import Optional
 from app.models.leave import LeaveStatus
 
 
