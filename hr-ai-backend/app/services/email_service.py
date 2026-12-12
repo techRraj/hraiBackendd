@@ -1,10 +1,14 @@
 import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 import aiosmtplib
 from app.core.config import settings
 
 log = logging.getLogger(__name__)
+
+# Thread pool for running async email tasks safely in background
+_executor = ThreadPoolExecutor(max_workers=2)
 
 
 def _enabled() -> bool:
@@ -38,19 +42,26 @@ async def _send(to: str, subject: str, html: str) -> None:
 
 
 def send_async(to: str, subject: str, html: str) -> None:
-    """Fire-and-forget — never blocks the request."""
-    try:
-        # Try to get the running loop (works in most FastAPI contexts)
-        loop = asyncio.get_running_loop()
-        loop.create_task(_send(to, subject, html))
-    except RuntimeError:
-        # If no loop is running (e.g., during startup or tests), create a new one
+    """
+    Reliable background sender. Uses a thread pool to ensure 
+    the async task actually executes and logs its result.
+    """
+    if not _enabled():
+        log.info("Email disabled — would have sent '%s' to %s", subject, to)
+        return
+        
+    def _run_in_thread():
         try:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             loop.run_until_complete(_send(to, subject, html))
         except Exception as e:
-            log.error(f"Failed to create event loop for email: {e}")
+            log.error(f"❌ Email background task crashed: {e}")
+        finally:
+            loop.close()
+
+    # Submit to thread pool so it never blocks the API response
+    _executor.submit(_run_in_thread)
 
 
 def _wrap(title: str, body: str) -> str:

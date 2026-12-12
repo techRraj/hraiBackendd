@@ -134,13 +134,12 @@ def me(
 # ⚠️ TEMPORARY TEST ROUTE - DELETE AFTER TESTING
 @router.get("/test-email")
 def test_email():
-    """Triggers a test password reset email to verify SMTP config."""
     from app.services.email_service import notify_password_reset
+    import logging
+    log = logging.getLogger(__name__)
     
-    # Replace with your actual test email
+    log.info("🔍 TEST: Triggering password reset email...")
     notify_password_reset("rajchourasiya2862002@gmail.com", "TestPass123")
+    log.info("🔍 TEST: notify_password_reset function completed")
     
-    return {
-        "message": "Test email triggered successfully.",
-        "note": "Check Render logs for '✅ Email sent' confirmation."
-    }
+    return {"message": "Test email triggered. Check logs immediately."}
