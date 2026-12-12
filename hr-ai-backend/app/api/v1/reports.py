@@ -1,62 +1,49 @@
 # backend/app/api/v1/reports.py
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.user import Role, User
+from app.models.employee import Employee
 from app.services import reports_service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
 
 @router.get("/dashboard")
 def dashboard(
     db: Session = Depends(get_db), 
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Role-based dashboard access:
-    - Admin/HR: Full organization-wide KPIs
-    - Manager: Department-level KPIs only
-    - Employee: Personal KPIs only
-    """
+    # 1. Find the employee record linked to this user
+    emp = db.scalar(select(Employee).where(Employee.user_id == current_user.id))
+    
+    # 2. ADMIN / HR: See full organization stats
     if current_user.role in [Role.admin, Role.hr]:
-        # ✅ Full organizational view
         return reports_service.dashboard_kpis(db)
         
-    elif current_user.role == Role.manager:
-        # ✅ Manager sees only their department's data
-        from app.models.employee import Employee
-        emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
-        if not emp or not emp.department_id:
-            return {
-                "total_employees": 0,
-                "total_departments": 0,
-                "pending_leave": 0,
-                "approved_leave_this_month": 0,
-                "payroll_total_this_month": 0,
-                "attendance_present_today": 0,
-                "attendance_absent_today": 0,
-                "message": "No department assigned"
-            }
+    # 3. MANAGER: See department stats (only if they have a dept)
+    elif current_user.role == Role.manager and emp and emp.department_id:
         return reports_service.manager_dashboard_kpis(db, emp.department_id)
         
-    else:  # Employee
-        # ✅ Employee sees only their own data
-        from app.models.employee import Employee
-        emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
-        if not emp:
-            return {
-                "total_employees": 0,
-                "total_departments": 0,
-                "pending_leave": 0,
-                "approved_leave_this_month": 0,
-                "payroll_total_this_month": 0,
-                "attendance_present_today": 0,
-                "attendance_absent_today": 0,
-                "message": "No employee record found"
-            }
+    # 4. EMPLOYEE: See personal stats (only if they have an employee record)
+    elif emp:
         return reports_service.employee_dashboard_kpis(db, emp.id)
-
+    
+    # 5. FALLBACK: For admins/users without employee records
+    # Prevents 403/500 crashes and shows a clean empty dashboard
+    return {
+        "total_employees": 0,
+        "total_departments": 0,
+        "pending_leave": 0,
+        "approved_leave_this_month": 0,
+        "payroll_total_this_month": 0,
+        "attendance_present_today": 0,
+        "attendance_absent_today": 0,
+        "scope": "unlinked",
+        "message": "No employee record found for this account."
+    }
 
 @router.get("/departments/salary")
 def department_salary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

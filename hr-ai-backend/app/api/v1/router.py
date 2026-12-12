@@ -16,8 +16,11 @@ api_router.include_router(leave.router, prefix="/leave")
 api_router.include_router(payroll.router, prefix="/payroll")
 api_router.include_router(recruitment.router, prefix="/recruitment")
 api_router.include_router(screening.router, prefix="/screening")
+
+# ✅ THESE TWO LINES ARE CRITICAL FOR DASHBOARD & PROFILE
 api_router.include_router(reports.router, prefix="/reports")
+api_router.include_router(me.router, prefix="/me")
+
 api_router.include_router(audit.router, prefix="/audit")
 api_router.include_router(settings.router, prefix="/settings")
 api_router.include_router(ai.router, prefix="/ai")
-api_router.include_router(me.router, prefix="/me") # ✅ This creates /api/v1/me/...
