@@ -2,6 +2,7 @@
 import { api } from "./client";
 
 export interface DashboardKPI {
+  scope: any;
   total_employees: number;
   total_departments: number;
   pending_leave: number;

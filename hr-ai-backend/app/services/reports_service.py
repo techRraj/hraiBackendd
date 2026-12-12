@@ -139,3 +139,149 @@ def attendance_month_summary(db: Session, year: int, month: int) -> list[dict]:
         })
 
     return sorted(result, key=lambda r: r["employee_name"])
+
+# backend/app/services/reports_service.py
+# ... existing imports and functions ...
+
+def manager_dashboard_kpis(db: Session, department_id: int) -> dict:
+    """KPIs scoped to a specific department for managers"""
+    from datetime import date
+    from sqlalchemy import func, select
+    from app.models.attendance import Attendance
+    from app.models.employee import Employee
+    from app.models.leave import LeaveRequest, LeaveStatus
+    from app.models.payroll import Payroll
+    
+    today = date.today()
+    first_of_month = today.replace(day=1)
+    
+    total_employees = db.scalar(
+        select(func.count(Employee.id)).where(Employee.department_id == department_id)
+    ) or 0
+    
+    pending_leave = db.scalar(
+        select(func.count(LeaveRequest.id))
+        .join(Employee, Employee.id == LeaveRequest.employee_id)
+        .where(
+            LeaveRequest.status == LeaveStatus.pending,
+            Employee.department_id == department_id
+        )
+    ) or 0
+    
+    approved_this_month = db.scalar(
+        select(func.count(LeaveRequest.id))
+        .join(Employee, Employee.id == LeaveRequest.employee_id)
+        .where(
+            LeaveRequest.status == LeaveStatus.approved,
+            LeaveRequest.start_date >= first_of_month,
+            Employee.department_id == department_id
+        )
+    ) or 0
+    
+    payroll_total = db.scalar(
+        select(func.coalesce(func.sum(Payroll.net_salary), 0))
+        .join(Employee, Employee.id == Payroll.employee_id)
+        .where(
+            Payroll.year == today.year,
+            Payroll.month == today.month,
+            Employee.department_id == department_id
+        )
+    ) or 0
+    
+    present_today = db.scalar(
+        select(func.count(Attendance.id))
+        .join(Employee, Employee.id == Attendance.employee_id)
+        .where(
+            Attendance.work_date == today,
+            Attendance.status == "present",
+            Employee.department_id == department_id
+        )
+    ) or 0
+    
+    absent_today = db.scalar(
+        select(func.count(Attendance.id))
+        .join(Employee, Employee.id == Attendance.employee_id)
+        .where(
+            Attendance.work_date == today,
+            Attendance.status == "absent",
+            Employee.department_id == department_id
+        )
+    ) or 0
+    
+    return {
+        "total_employees": total_employees,
+        "total_departments": 1,  # Manager only sees their dept
+        "pending_leave": pending_leave,
+        "approved_leave_this_month": approved_this_month,
+        "payroll_total_this_month": float(payroll_total),
+        "attendance_present_today": present_today,
+        "attendance_absent_today": absent_today,
+        "scope": f"Department {department_id}"
+    }
+
+
+def employee_dashboard_kpis(db: Session, employee_id: int) -> dict:
+    """Personal KPIs for individual employees"""
+    from datetime import date
+    from sqlalchemy import func, select
+    from app.models.attendance import Attendance
+    from app.models.leave import LeaveRequest, LeaveStatus
+    from app.models.payroll import Payroll
+    
+    today = date.today()
+    first_of_month = today.replace(day=1)
+    
+    pending_leave = db.scalar(
+        select(func.count(LeaveRequest.id))
+        .where(
+            LeaveRequest.employee_id == employee_id,
+            LeaveRequest.status == LeaveStatus.pending
+        )
+    ) or 0
+    
+    approved_this_month = db.scalar(
+        select(func.count(LeaveRequest.id))
+        .where(
+            LeaveRequest.employee_id == employee_id,
+            LeaveRequest.status == LeaveStatus.approved,
+            LeaveRequest.start_date >= first_of_month
+        )
+    ) or 0
+    
+    net_salary = db.scalar(
+        select(func.coalesce(func.sum(Payroll.net_salary), 0))
+        .where(
+            Payroll.employee_id == employee_id,
+            Payroll.year == today.year,
+            Payroll.month == today.month
+        )
+    ) or 0
+    
+    present_today = db.scalar(
+        select(func.count(Attendance.id))
+        .where(
+            Attendance.employee_id == employee_id,
+            Attendance.work_date == today,
+            Attendance.status == "present"
+        )
+    ) or 0
+    
+    absent_today = db.scalar(
+        select(func.count(Attendance.id))
+        .where(
+            Attendance.employee_id == employee_id,
+            Attendance.work_date == today,
+            Attendance.status == "absent"
+        )
+    ) or 0
+    
+    return {
+        "total_employees": 1,  # Just themselves
+        "total_departments": 0,
+        "pending_leave": pending_leave,
+        "approved_leave_this_month": approved_this_month,
+        "payroll_total_this_month": float(net_salary),
+        "attendance_present_today": present_today,
+        "attendance_absent_today": absent_today,
+        "scope": "personal"
+    }

@@ -1,3 +1,4 @@
+# backend/app/services/screening_service.py
 import re
 import logging
 from sqlalchemy import select
@@ -15,7 +16,6 @@ STOPWORDS = {
 }
 
 def _keywords(text: str, limit: int = 25) -> list[str]:
-    """Extract unique keywords, remove stopwords, and return a limited list."""
     if not text:
         return []
     tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.]{2,}", text.lower())
@@ -34,7 +34,7 @@ def score_resume(db: Session, job_id: int, resume_text: str) -> dict:
     if not job:
         raise ValueError("Job not found")
 
-    # ✅ Safe AI import with fallback
+    # ✅ SAFE AI FALLBACK: Prevents 500 errors if AI library is missing
     semantic = 0.0
     try:
         from app.ai.assistant import match_resume_to_job
@@ -44,11 +44,8 @@ def score_resume(db: Session, job_id: int, resume_text: str) -> dict:
         semantic = 0.0
 
     overlap = keyword_overlap(job.description, resume_text)
-    
-    # Calculate final score
     final = round((semantic * 0.6) + (overlap * 0.4), 4) * 100
     
-    # Get matched keywords for display
     job_kw_set = set(_keywords(job.description))
     res_kw_set = set(_keywords(resume_text))
     matched = sorted(list(job_kw_set & res_kw_set))
