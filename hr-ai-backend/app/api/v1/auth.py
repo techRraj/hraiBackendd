@@ -1,4 +1,5 @@
 from cmath import log
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -140,6 +141,7 @@ def test_email_sync():
     from app.services.email_service import _send, _wrap
     import asyncio
     
+    log = logging.getLogger(__name__)
     log.info("🔍 SYNC TEST: Starting direct email send...")
     
     try:
