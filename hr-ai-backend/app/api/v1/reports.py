@@ -1,5 +1,5 @@
 # backend/app/api/v1/reports.py
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.api.deps import get_current_user
@@ -8,31 +8,30 @@ from app.models.user import Role, User
 from app.models.employee import Employee
 from app.services import reports_service
 
-router = APIRouter(prefix="/reports", tags=["reports"])
-
+# ✅ FIXED: Removed prefix="/reports" to avoid double prefix (/reports/reports/...)
+router = APIRouter(tags=["reports"])
 
 @router.get("/dashboard")
 def dashboard(
     db: Session = Depends(get_db), 
     current_user: User = Depends(get_current_user)
 ):
-    # 1. Find the employee record linked to this user
+    # Find employee record linked to user
     emp = db.scalar(select(Employee).where(Employee.user_id == current_user.id))
     
-    # 2. ADMIN / HR: See full organization stats
+    # ADMIN / HR: Full org stats
     if current_user.role in [Role.admin, Role.hr]:
         return reports_service.dashboard_kpis(db)
         
-    # 3. MANAGER: See department stats (only if they have a dept)
+    # MANAGER: Department stats
     elif current_user.role == Role.manager and emp and emp.department_id:
         return reports_service.manager_dashboard_kpis(db, emp.department_id)
         
-    # 4. EMPLOYEE: See personal stats (only if they have an employee record)
+    # EMPLOYEE: Personal stats
     elif emp:
         return reports_service.employee_dashboard_kpis(db, emp.id)
     
-    # 5. FALLBACK: For admins/users without employee records
-    # Prevents 403/500 crashes and shows a clean empty dashboard
+    # FALLBACK: Unlinked users (e.g., system admin without employee row)
     return {
         "total_employees": 0,
         "total_departments": 0,
@@ -49,6 +48,5 @@ def dashboard(
 def department_salary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Only Admin/HR can see salary summaries"""
     if current_user.role not in [Role.admin, Role.hr]:
-        from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     return reports_service.department_salary_summary(db)

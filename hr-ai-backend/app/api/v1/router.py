@@ -7,6 +7,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 
+# ✅ All prefixes defined HERE only
 api_router.include_router(auth.router, prefix="/auth")
 api_router.include_router(users.router, prefix="/users")
 api_router.include_router(employees.router, prefix="/employees")
@@ -17,8 +18,10 @@ api_router.include_router(payroll.router, prefix="/payroll")
 api_router.include_router(recruitment.router, prefix="/recruitment")
 api_router.include_router(screening.router, prefix="/screening")
 
-# ✅ THESE TWO LINES ARE CRITICAL FOR DASHBOARD & PROFILE
+# ✅ Reports prefix defined ONLY here
 api_router.include_router(reports.router, prefix="/reports")
+
+# ✅ Me prefix defined ONLY here
 api_router.include_router(me.router, prefix="/me")
 
 api_router.include_router(audit.router, prefix="/audit")
