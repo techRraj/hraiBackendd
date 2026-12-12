@@ -130,3 +130,17 @@ def me(
     current=Depends(get_current_user),
 ):
     return current
+
+# ⚠️ TEMPORARY TEST ROUTE - DELETE AFTER TESTING
+@router.get("/test-email")
+def test_email():
+    """Triggers a test password reset email to verify SMTP config."""
+    from app.services.email_service import notify_password_reset
+    
+    # Replace with your actual test email
+    notify_password_reset("rajchourasiya2862002@gmail.com", "TestPass123")
+    
+    return {
+        "message": "Test email triggered successfully.",
+        "note": "Check Render logs for '✅ Email sent' confirmation."
+    }

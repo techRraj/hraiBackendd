@@ -27,3 +27,4 @@ api_router.include_router(me.router, prefix="/me")
 api_router.include_router(audit.router, prefix="/audit")
 api_router.include_router(settings.router, prefix="/settings")
 api_router.include_router(ai.router, prefix="/ai")
+
