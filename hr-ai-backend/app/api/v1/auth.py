@@ -1,3 +1,5 @@
+from cmath import log
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -132,14 +134,24 @@ def me(
     return current
 
 # ⚠️ TEMPORARY TEST ROUTE - DELETE AFTER TESTING
-@router.get("/test-email")
-def test_email():
-    from app.services.email_service import notify_password_reset
-    import logging
-    log = logging.getLogger(__name__)
+@router.get("/test-email-sync")
+def test_email_sync():
+    """Synchronous test - GUARANTEES log output."""
+    from app.services.email_service import _send, _wrap
+    import asyncio
     
-    log.info("🔍 TEST: Triggering password reset email...")
-    notify_password_reset("rajchourasiya2862002@gmail.com", "TestPass123")
-    log.info("🔍 TEST: notify_password_reset function completed")
+    log.info("🔍 SYNC TEST: Starting direct email send...")
     
-    return {"message": "Test email triggered. Check logs immediately."}
+    try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(_send(
+            "rajchourasiya2862002@gmail.com",
+            "Sync Test Email",
+            _wrap("Test", "<p>This is a synchronous test email.</p>")
+        ))
+        loop.close()
+        return {"message": "Sync email completed. Check logs."}
+    except Exception as e:
+        log.error(f"❌ Sync test failed: {e}")
+        return {"error": str(e)}
