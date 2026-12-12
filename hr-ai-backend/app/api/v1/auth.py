@@ -135,25 +135,37 @@ def me(
     return current
 
 # ⚠️ TEMPORARY TEST ROUTE - DELETE AFTER TESTING
+# backend/app/api/v1/auth.py
 @router.get("/test-email-sync")
 def test_email_sync():
-    """Synchronous test - GUARANTEES log output."""
     from app.services.email_service import _send, _wrap
     import asyncio
+    import sys
     
-    log = logging.getLogger(__name__)
-    log.info("🔍 SYNC TEST: Starting direct email send...")
+    print("🔍 SYNC TEST: Starting direct email send...", flush=True)
     
     try:
-        loop = asyncio.new_event_loop()
+        # ✅ Use get_event_loop_policy() instead of new_event_loop() to avoid selector issues
+        policy = asyncio.get_event_loop_policy()
+        loop = policy.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(_send(
-            "rajchourasiya2862002@gmail.com",
-            "Sync Test Email",
-            _wrap("Test", "<p>This is a synchronous test email.</p>")
-        ))
+        
+        # ✅ Add timeout wrapper to prevent infinite hangs
+        async def run_with_timeout():
+            await asyncio.wait_for(_send(
+                "rajchourasiya2862002@gmail.com",
+                "Sync Test Email",
+                _wrap("Test", "<p>This is a synchronous test email.</p>")
+            ), timeout=45)
+            
+        loop.run_until_complete(run_with_timeout())
         loop.close()
+        
+        print("✅ SYNC TEST: Completed successfully", flush=True)
         return {"message": "Sync email completed. Check logs."}
+    except asyncio.TimeoutError:
+        print("❌ SYNC TEST: Timed out after 45s - SMTP connection hanging", flush=True)
+        return {"error": "SMTP connection timed out"}
     except Exception as e:
-        log.error(f"❌ Sync test failed: {e}")
+        print(f"❌ SYNC TEST FAILED: {e}", flush=True)
         return {"error": str(e)}

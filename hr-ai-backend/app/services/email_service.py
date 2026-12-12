@@ -17,10 +17,10 @@ def _enabled() -> bool:
     return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD)
 
 
+# backend/app/services/email_service.py - INSIDE _send()
 async def _send(to: str, subject: str, html: str) -> None:
-    """Async function that actually sends the email via SMTP."""
     if not _enabled():
-        log.info("Email disabled — would have sent '%s' to %s", subject, to)
+        print(f"🔍 EMAIL DEBUG: Disabled. Would have sent '{subject}' to {to}", flush=True)
         return
     
     msg = EmailMessage()
@@ -31,6 +31,7 @@ async def _send(to: str, subject: str, html: str) -> None:
     msg.add_alternative(html, subtype="html")
 
     try:
+        print(f"🔍 EMAIL DEBUG: Connecting to {settings.SMTP_HOST}:{settings.SMTP_PORT}...", flush=True)
         await aiosmtplib.send(
             msg,
             hostname=settings.SMTP_HOST,
@@ -38,11 +39,13 @@ async def _send(to: str, subject: str, html: str) -> None:
             username=settings.SMTP_USER,
             password=settings.SMTP_PASSWORD,
             start_tls=settings.SMTP_USE_TLS,
+            timeout=30  # ✅ Add explicit timeout to prevent infinite hang
         )
-        log.info(f"✅ Email sent successfully to {to}")
+        print(f"✅ EMAIL DEBUG: SMTP ACCEPTED email to {to}", flush=True)
+    except aiosmtplib.SMTPRecipientsRefused as e:
+        print(f"❌ EMAIL DEBUG: GMAIL REJECTED recipient {to}: {e.recipients}", flush=True)
     except Exception as e:
-        log.error(f"❌ Failed to send email to {to}: {str(e)}")
-
+        print(f"❌ EMAIL DEBUG: SMTP FAILED: {type(e).__name__}: {str(e)}", flush=True)
 
 def send_async(to: str, subject: str, html: str) -> None:
     """
