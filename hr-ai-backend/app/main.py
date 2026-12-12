@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 import logging
-
+import os
 from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
@@ -85,3 +85,14 @@ app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 @app.get("/health", tags=["health"])
 def health():
     return {"status": "ok", "env": settings.ENV}
+
+
+# Force root logger to DEBUG level regardless of env var
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[logging.StreamHandler()]  # Ensures output goes to stdout/stderr
+)
+
+# Explicitly set email service logger to DEBUG
+logging.getLogger("app.services.email_service").setLevel(logging.DEBUG)
