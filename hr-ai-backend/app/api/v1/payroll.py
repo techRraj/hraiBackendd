@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from select import select
+
+from fastapi import APIRouter, Depends, HTTPException, logger
 from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.core.database import get_db
@@ -13,12 +15,29 @@ router = APIRouter( tags=["payroll"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
 
-@router.post("/", response_model=PayrollRead, status_code=201)
-def create(data: PayrollCreate, db: Session = Depends(get_db), _=Depends(admin_hr)):
+# In your payroll endpoint that returns employee data
+@router.get("/employee/{employee_id}")
+def get_employee_payroll(employee_id: int, db: Session = Depends(get_db)):
     try:
-        return payroll_service.create(db, data)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        payrolls = db.scalars(
+            select(payrolls).where(payrolls.employee_id == employee_id)
+            .order_by(payrolls.year.desc(), payrolls.month.desc())
+        ).all()
+        
+        # ✅ Safe serialization to prevent 500 on null/decimal issues
+        return [
+            {
+                "id": p.id, "year": p.year, "month": p.month,
+                "base_salary": float(p.base_salary) if p.base_salary else 0,
+                "bonus": float(p.bonus) if p.bonus else 0,
+                "deductions": float(p.deductions) if p.deductions else 0,
+                "net_salary": float(p.net_salary) if p.net_salary else 0,
+                "status": p.status.value if hasattr(p.status, 'value') else str(p.status)
+            } for p in payrolls
+        ]
+    except Exception as e:
+        logger.error(f"Payroll fetch failed: {e}")
+        raise HTTPException(500, "Failed to load payroll data")
 
 
 @router.get("/employee/{employee_id}", response_model=list[PayrollRead])

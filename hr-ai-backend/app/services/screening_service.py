@@ -16,79 +16,59 @@ STOPWORDS = {
 }
 
 def _keywords(text: str, limit: int = 25) -> list[str]:
-    if not text:
-        return []
+    if not text: return []
     tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.]{2,}", text.lower())
-    unique_tokens = list({t for t in tokens if t not in STOPWORDS})
-    return unique_tokens[:limit]
+    return list({t for t in tokens if t not in STOPWORDS})[:limit]
 
-def keyword_overlap(job_description: str, resume_text: str) -> float:
-    job_kw = set(_keywords(job_description))
-    res_kw = set(_keywords(resume_text))
-    if not job_kw:
-        return 0.0
-    return round(len(job_kw & res_kw) / len(job_kw), 4)
+def keyword_overlap(job_desc: str, resume_text: str) -> float:
+    j_kw, r_kw = set(_keywords(job_desc)), set(_keywords(resume_text))
+    return round(len(j_kw & r_kw) / len(j_kw), 4) if j_kw else 0.0
 
 def score_resume(db: Session, job_id: int, resume_text: str) -> dict:
     job = db.get(JobPosting, job_id)
-    if not job:
-        raise ValueError("Job not found")
+    if not job: raise ValueError("Job not found")
 
-    # ✅ SAFE AI FALLBACK: Prevents 500 errors if AI library is missing
+    # ✅ SAFE AI FALLBACK: Prevents 500 crashes
     semantic = 0.0
     try:
         from app.ai.assistant import match_resume_to_job
         semantic = match_resume_to_job(job.description, resume_text)
-    except (ImportError, Exception) as e:
-        logger.warning(f"AI scoring failed, using keyword-only: {e}")
-        semantic = 0.0
+    except Exception as e:
+        logger.warning(f"AI failed, using keywords only: {e}")
 
     overlap = keyword_overlap(job.description, resume_text)
     final = round((semantic * 0.6) + (overlap * 0.4), 4) * 100
     
-    job_kw_set = set(_keywords(job.description))
-    res_kw_set = set(_keywords(resume_text))
-    matched = sorted(list(job_kw_set & res_kw_set))
+    matched = sorted(list(set(_keywords(job.description)) & set(_keywords(resume_text))))
 
     return {
-        "job_id": job.id,
-        "job_title": job.title,
-        "semantic_score": round(semantic, 4),
-        "keyword_score": overlap,
-        "final_score": round(final, 2),
-        "matched_keywords": matched,
+        "job_id": job.id, "job_title": job.title,
+        "semantic_score": round(semantic, 4), "keyword_score": overlap,
+        "final_score": round(final, 2), "matched_keywords": matched,
     }
 
 def rank_applications(db: Session, job_id: int) -> list[dict]:
     job = db.get(JobPosting, job_id)
-    if not job:
-        raise ValueError("Job not found")
+    if not job: raise ValueError("Job not found")
         
-    apps = db.scalars(
-        select(Application).where(Application.job_id == job_id)
-    ).all()
-    
+    apps = db.scalars(select(Application).where(Application.job_id == job_id)).all()
     scored = []
+    
     for a in apps:
         text = a.extracted_text or a.resume_text or ""
+        s = {"semantic_score": 0, "keyword_score": 0, "final_score": 0, "matched_keywords": []}
+        
         if text:
-            try:
+            try: 
                 s = score_resume(db, job_id, text)
             except Exception as e:
-                logger.error(f"Error scoring application {a.id}: {e}")
-                s = {"semantic_score": 0, "keyword_score": 0, "final_score": 0, "matched_keywords": []}
-        else:
-            s = {"semantic_score": 0, "keyword_score": 0, "final_score": 0, "matched_keywords": []}
-            
+                logger.error(f"Scoring failed for app {a.id}: {e}")
+                
         scored.append({
-            "application_id": a.id,
-            "candidate_name": a.candidate_name,
+            "application_id": a.id, "candidate_name": a.candidate_name,
             "candidate_email": a.candidate_email,
             "status": a.status.value if a.status else "new",
-            "final_score": s["final_score"],
-            "semantic_score": s["semantic_score"],
-            "keyword_score": s["keyword_score"],
-            "matched_keywords": s["matched_keywords"],
+            **s
         })
         
     return sorted(scored, key=lambda r: r["final_score"], reverse=True)
