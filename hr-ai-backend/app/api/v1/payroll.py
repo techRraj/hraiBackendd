@@ -6,6 +6,7 @@ import logging
 
 from app.api.deps import require_roles
 from app.core.database import get_db
+from app.core.database import Base
 from app.models.user import Role, User
 from app.models.employee import Employee
 from app.models.payroll import Payroll, PayrollStatus
@@ -18,7 +19,33 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["payroll"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
+# backend/app/models/payroll.py
+from sqlalchemy import Column, Integer, Float, String, ForeignKey, Enum as SAEnum
+from sqlalchemy.orm import relationship
+import enum
 
+# ✅ ADD THIS ENUM DEFINITION
+class PayrollStatus(str, enum.Enum):
+    pending = "pending"
+    paid = "paid"
+    cancelled = "cancelled"
+
+class Payroll(Base):
+    __tablename__ = "payrolls"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False)
+    year = Column(Integer, nullable=False)
+    month = Column(Integer, nullable=False)
+    base_salary = Column(Float, default=0)
+    bonus = Column(Float, default=0)
+    deductions = Column(Float, default=0)
+    net_salary = Column(Float, default=0)
+    
+    # ✅ USE THE NEW ENUM HERE
+    status = Column(SAEnum(PayrollStatus), default=PayrollStatus.pending, nullable=False)
+    
+    employee = relationship("Employee", back_populates="payrolls")
 @router.get("/employee/{employee_id}", response_model=list[PayrollRead])
 def list_for_employee(employee_id: int, db: Session = Depends(get_db), _=Depends(admin_hr)):
     """Get all payroll records for a specific employee (Admin/HR only)."""

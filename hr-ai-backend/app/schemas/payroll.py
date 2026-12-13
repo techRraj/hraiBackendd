@@ -1,6 +1,6 @@
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
-
+from app.models.payroll import PayrollStatus
 
 class PayrollCreate(BaseModel):
     employee_id: int
@@ -21,4 +21,4 @@ class PayrollRead(BaseModel):
     bonus: Decimal
     deductions: Decimal
     net_salary: Decimal
-    status: str
+    status: PayrollStatus
