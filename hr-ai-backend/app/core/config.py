@@ -23,9 +23,10 @@ class Settings(BaseSettings):
     FIRST_ADMIN_EMAIL: str = "admin@hr.local"
     FIRST_ADMIN_PASSWORD: str = "Admin@12345"
 
-    # AI
-    OPENAI_API_KEY: str | None = None
-    OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
+    # AI / RAG Configuration
+    OPENAI_API_KEY: str | None = None          # Keep for backward compatibility
+    OPENROUTER_API_KEY: str | None = None      # ✅ ADD THIS LINE
+    OPENAI_CHAT_MODEL: str = "meta-llama/llama-3-8b-instruct:free"
     OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
     PINECONE_API_KEY: str | None = None
     PINECONE_INDEX: str = "hr-policies"
