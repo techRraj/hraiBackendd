@@ -6,46 +6,17 @@ import logging
 
 from app.api.deps import require_roles
 from app.core.database import get_db
-from app.core.database import Base
 from app.models.user import Role, User
 from app.models.employee import Employee
-from app.models.payroll import Payroll, PayrollStatus
+from app.models.payroll import Payroll, PayrollStatus  # ✅ Import from models, don't redefine here
 from app.schemas.payroll import PayrollCreate, PayrollRead
 from app.services import payroll_service, email_service
-from fastapi.responses import StreamingResponse
 from app.utils.excel import to_excel
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["payroll"])
 admin_hr = require_roles(Role.admin, Role.hr)
 
-# backend/app/models/payroll.py
-from sqlalchemy import Column, Integer, Float, String, ForeignKey, Enum as SAEnum
-from sqlalchemy.orm import relationship
-import enum
-
-# ✅ ADD THIS ENUM DEFINITION
-class PayrollStatus(str, enum.Enum):
-    pending = "pending"
-    paid = "paid"
-    cancelled = "cancelled"
-
-class Payroll(Base):
-    __tablename__ = "payrolls"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False)
-    year = Column(Integer, nullable=False)
-    month = Column(Integer, nullable=False)
-    base_salary = Column(Float, default=0)
-    bonus = Column(Float, default=0)
-    deductions = Column(Float, default=0)
-    net_salary = Column(Float, default=0)
-    
-    # ✅ USE THE NEW ENUM HERE
-    status = Column(SAEnum(PayrollStatus), default=PayrollStatus.pending, nullable=False)
-    
-    employee = relationship("Employee", back_populates="payrolls")
 @router.get("/employee/{employee_id}", response_model=list[PayrollRead])
 def list_for_employee(employee_id: int, db: Session = Depends(get_db), _=Depends(admin_hr)):
     """Get all payroll records for a specific employee (Admin/HR only)."""
@@ -60,12 +31,10 @@ def create_payroll(
 ):
     """Generate a new payroll record for an employee."""
     try:
-        # Validate employee exists
         emp = db.get(Employee, data.employee_id)
         if not emp:
             raise HTTPException(status_code=404, detail=f"Employee {data.employee_id} not found")
 
-        # Check if payroll already exists for this month/year
         existing = db.scalar(
             select(Payroll).where(
                 Payroll.employee_id == data.employee_id,
@@ -79,7 +48,6 @@ def create_payroll(
                 detail=f"Payroll already exists for {emp.first_name} {emp.last_name} ({data.year}-{data.month})"
             )
 
-        # Calculate net salary if not provided
         net_salary = data.net_salary or (
             float(data.base_salary or 0) + 
             float(data.bonus or 0) - 
@@ -117,7 +85,6 @@ def mark_paid(payroll_id: int, db: Session = Depends(get_db), _: User = Depends(
     try:
         row = payroll_service.mark_paid(db, payroll_id)
         
-        # Send email notification
         employee = db.get(Employee, row.employee_id)
         if employee and employee.user_id:
             emp_user = db.get(User, employee.user_id)
