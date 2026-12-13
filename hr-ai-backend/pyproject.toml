@@ -28,9 +28,26 @@ dependencies = [
 
 [project.optional-dependencies]
 ai = [
-  "openai>=1.40",
-  "pinecone-client>=5.0",
-  "sentence-transformers>=3.0",
+  # hr-ai-backend/pyproject.toml
+[project]
+name = "hrai-backend"
+version = "0.1.0"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.14.0",
+    "pydantic-settings>=2.6.0",
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+    "python-multipart>=0.0.17",
+    "sendgrid>=6.11.0",
+    
+    # ✅ ADD THESE FOR RAG / AI ASSISTANT
+    "openai>=1.58.0",              # OpenRouter client
+    "sentence-transformers>=3.3.0", # Local embeddings fallback
+    "pinecone-client>=5.4.0",       # Vector database
+]
   "numpy>=1.26",
 ]
 dev = [
