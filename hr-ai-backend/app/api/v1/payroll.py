@@ -68,16 +68,28 @@ def create_payroll(
         db.commit()
         db.refresh(payroll)
 
-        logger.info(f"✅ Payroll created for employee {data.employee_id} ({data.year}-{data.month})")
+
+
+       # ✅ ADD THIS BLOCK TO SEND EMAIL ON CREATION
+        if emp.user_id:
+            emp_user = db.get(User, emp.user_id)
+            if emp_user:
+                email_service.notify_payroll_paid(
+                    emp_user.email,
+                    f"{emp.first_name} {emp.last_name}",
+                    f"{payroll.year}-{payroll.month:02d}",
+                    float(payroll.net_salary),
+                    "INR"
+                )
+                logger.info(f"📧 Payroll creation email sent to {emp_user.email}")
+
         return payroll
 
     except HTTPException:
         raise
     except Exception as e:
-        # ✅ Log the FULL traceback to see exactly what failed
-        import traceback
-        logger.error(f"❌ Payroll creation failed: {traceback.format_exc()}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"❌ Failed to create payroll: {e}")
+        raise HTTPException(status_code=500, detail="Failed to create payroll")
 
 @router.post("/{payroll_id}/mark-paid", response_model=PayrollRead)
 def mark_paid(payroll_id: int, db: Session = Depends(get_db), _: User = Depends(admin_hr)):
