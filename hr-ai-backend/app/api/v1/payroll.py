@@ -29,7 +29,6 @@ def create_payroll(
     db: Session = Depends(get_db),
     _: User = Depends(admin_hr)
 ):
-    """Generate a new payroll record for an employee."""
     try:
         emp = db.get(Employee, data.employee_id)
         if not emp:
@@ -75,9 +74,10 @@ def create_payroll(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"❌ Failed to create payroll: {e}")
-        raise HTTPException(status_code=500, detail="Failed to create payroll record")
-
+        # ✅ Log the FULL traceback to see exactly what failed
+        import traceback
+        logger.error(f"❌ Payroll creation failed: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/{payroll_id}/mark-paid", response_model=PayrollRead)
 def mark_paid(payroll_id: int, db: Session = Depends(get_db), _: User = Depends(admin_hr)):
