@@ -5,10 +5,20 @@ from openai import OpenAI
 from app.core.config import settings
 import logging
 
-
-AI_KEY = settings.effective_ai_key
-
 logger = logging.getLogger(__name__)
+
+# ✅ Explicitly check for OPENROUTER_API_KEY first, then fallback
+AI_KEY = settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
+
+if not AI_KEY:
+    logger.error("❌ CRITICAL: No AI API Key found!")
+    logger.error(f"   OPENROUTER_API_KEY is set: {bool(settings.OPENROUTER_API_KEY)}")
+    logger.error(f"   OPENAI_API_KEY is set: {bool(settings.OPENAI_API_KEY)}")
+    raise ValueError(
+        "AI is not configured. Please set OPENROUTER_API_KEY in your Render Environment Variables."
+    )
+
+logger.info("✅ AI Service initialized with OpenRouter")
 
 # Initialize OpenRouter client
 client = OpenAI(
