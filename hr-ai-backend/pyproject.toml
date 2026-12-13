@@ -16,40 +16,21 @@ dependencies = [
   "bcrypt<4.1",
   "python-multipart>=0.0.9",
   "email-validator>=2.1",
-  "openpyxl",          # app/utils/excel.py — Excel export
-    "aiosmtplib",        # app/services/email_service.py — email notifications
-    "email-validator",   # pydantic EmailStr in schemas
-    "psycopg2-binary",   # if using PostgreSQL on Render
+  "openpyxl",          
+    "aiosmtplib",       
+    
+    "email-validator",   
+    "psycopg2-binary",   
  "pypdf",
     "python-docx",
    " sendgrid==6.11.0",
+   "openai>=1.58.0",
+    "sentence-transformers>=3.3.0",
+    "pinecone-client>=5.4.0"
 
 ]
 
-[project.optional-dependencies]
-ai = [
-  # hr-ai-backend/pyproject.toml
-[project]
-name = "hrai-backend"
-version = "0.1.0"
-dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
-    "sqlalchemy>=2.0.0",
-    "alembic>=1.14.0",
-    "pydantic-settings>=2.6.0",
-    "python-jose[cryptography]>=3.3.0",
-    "passlib[bcrypt]>=1.7.4",
-    "python-multipart>=0.0.17",
-    "sendgrid>=6.11.0",
-    
-    # ✅ ADD THESE FOR RAG / AI ASSISTANT
-    "openai>=1.58.0",              # OpenRouter client
-    "sentence-transformers>=3.3.0", # Local embeddings fallback
-    "pinecone-client>=5.4.0",       # Vector database
-]
-  "numpy>=1.26",
-]
+
 dev = [
   "pytest>=8.2",
   "httpx>=0.27",
