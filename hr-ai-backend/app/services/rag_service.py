@@ -1,10 +1,13 @@
 # backend/app/services/rag_service.py
-import os
+
+
+
 from typing import List, Dict, Any
 from openai import OpenAI
 from app.core.config import settings
 import logging
-
+import os
+print(f"DEBUG ENV: {os.environ.get('OPENROUTER_API_KEY', 'NOT FOUND')}")
 logger = logging.getLogger(__name__)
 
 # ✅ Explicitly check for OPENROUTER_API_KEY first, then fallback
