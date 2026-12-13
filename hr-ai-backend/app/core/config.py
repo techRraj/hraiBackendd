@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+    def effective_ai_key(self) -> str | None:
+        """Prioritize OpenRouter key, fallback to OpenAI key."""
+        return self.OPENROUTER_API_KEY or self.OPENAI_API_KEY
 
 
 @lru_cache

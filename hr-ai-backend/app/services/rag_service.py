@@ -5,12 +5,15 @@ from openai import OpenAI
 from app.core.config import settings
 import logging
 
+
+AI_KEY = settings.effective_ai_key
+
 logger = logging.getLogger(__name__)
 
 # Initialize OpenRouter client
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
-    api_key=settings.OPENROUTER_API_KEY or "sk-or-dummy"  # Dummy key allowed for free models
+    api_key=AI_KEY
 )
 
 # Initialize Pinecone (optional)
