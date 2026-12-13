@@ -61,6 +61,7 @@ export default function ChatWidget() {
         sources: data.sources as Source[] 
       }]);
     } catch (err) {
+      console.error('Chat API Error:', err);
       setMessages(prev => [...prev, { 
         role: 'assistant', 
         content: "Sorry, I'm having trouble connecting right now.",
@@ -71,12 +72,15 @@ export default function ChatWidget() {
     }
   };
 
-  // Hide widget if no auth token exists
+  // Auth guard with debug logging
   const token = localStorage.getItem('token');
-  if (!token) return null;
+  if (!token) {
+    console.warn('⚠️ ChatWidget hidden: No auth token found in localStorage');
+    return null;
+  }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">
       {/* Chat Window */}
       {isOpen && (
         <div className="mb-4 w-[380px] h-[550px] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
