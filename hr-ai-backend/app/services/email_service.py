@@ -1,63 +1,42 @@
 # backend/app/services/email_service.py
-import smtplib
-import logging
-from email.mime.text import MIMEText
+import sendgrid
+from sendgrid.helpers.mail import Mail, Email, To, Content
 from app.core.config import settings
+import logging
 
 log = logging.getLogger(__name__)
 
 
 def _enabled() -> bool:
-    """Check if SMTP credentials are configured."""
-    return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD)
+    return bool(settings.SENDGRID_API_KEY and settings.EMAIL_FROM)
 
 
 def send_email(to: str, subject: str, html: str) -> None:
-    """
-    Synchronous email sender using stdlib smtplib.
-    Reliable on Render free tier - no event loop dependencies.
-    """
+    """Send email via SendGrid API - reliable on Render free tier."""
     if not _enabled():
-        print("🔍 EMAIL DISABLED: Missing SMTP config", flush=True)
+        print("🔍 EMAIL DISABLED: Missing SendGrid config", flush=True)
         return
 
-    msg = MIMEText(html, 'html')
-    msg['Subject'] = subject
-    msg['From'] = f"HRMS AI <{settings.SMTP_USER}>"
-    msg['To'] = to
-
     try:
-        print(f"🔍 CONNECTING: {settings.SMTP_HOST}:{settings.SMTP_PORT}", flush=True)
-
-        # Use SMTP_SSL for port 465, regular SMTP + starttls for 587
-        if settings.SMTP_PORT == 465:
-            server = smtplib.SMTP_SSL(
-                settings.SMTP_HOST,
-                settings.SMTP_PORT,
-                timeout=30
-            )
+        print(f"🔍 SENDING VIA SENDGRID to {to}", flush=True)
+        
+        message = Mail(
+            from_email=Email(settings.EMAIL_FROM),
+            to_emails=To(to),
+            subject=subject,
+            html_content=Content("text/html", html)
+        )
+        
+        sg = sendgrid.SendGridAPIClient(api_key=settings.SENDGRID_API_KEY)
+        response = sg.send(message)
+        
+        if response.status_code == 202:
+            print(f"✅ EMAIL ACCEPTED BY SENDGRID for {to}", flush=True)
         else:
-            server = smtplib.SMTP(
-                settings.SMTP_HOST,
-                settings.SMTP_PORT,
-                timeout=30
-            )
-            server.starttls()
-
-        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-        server.sendmail(settings.SMTP_USER, [to], msg.as_string())
-        server.quit()
-
-        print(f"✅ EMAIL SENT SUCCESSFULLY to {to}", flush=True)
-
-    except smtplib.SMTPAuthenticationError as e:
-        print(f"❌ AUTH FAILED: Invalid App Password or 2FA issue", flush=True)
-    except smtplib.SMTPConnectError as e:
-        print(f"❌ CONNECTION FAILED: Check host/port/firewall", flush=True)
-    except smtplib.SMTPRecipientsRefused as e:
-        print(f"❌ RECIPIENT REFUSED: {e.recipients}", flush=True)
+            print(f"❌ SENDGRID REJECTED: Status {response.status_code}", flush=True)
+            
     except Exception as e:
-        print(f"❌ EMAIL FAILED: {type(e).__name__}: {str(e)}", flush=True)
+        print(f"❌ SENDGRID FAILED: {type(e).__name__}: {str(e)}", flush=True)
 
 
 def send_async(to: str, subject: str, html: str) -> None:
@@ -82,6 +61,10 @@ def _wrap(title: str, body: str) -> str:
       </div>
     </div>
     """
+
+
+# ... keep all your existing notify_* functions EXACTLY AS THEY ARE ...
+# They call send_async(), which now calls send_email() using SendGrid
 
 
 def notify_leave_submitted(employee_email: str, employee_name: str, leave_type: str, start: str, end: str) -> None:

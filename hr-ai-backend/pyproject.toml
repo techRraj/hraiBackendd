@@ -22,6 +22,7 @@ dependencies = [
     "psycopg2-binary",   # if using PostgreSQL on Render
  "pypdf",
     "python-docx",
+   " sendgrid==6.11.0",
 
 ]
 
