@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Users, Building2, CalendarCheck, ClipboardList,
   Wallet, Briefcase, UserSearch, User, CalendarDays, BadgeDollarSign,
-  ShieldCheck, Settings, ScrollText, X,
+  ShieldCheck, Settings, ScrollText, X, MessageSquare,
 } from "lucide-react";
 import { useAuth } from "../../store/auth";
 import { canManagePeople, canApproveLeave, canScreenResumes, isAdmin } from "../../lib/roles";
@@ -18,6 +18,8 @@ interface NavItem {
 
 const mainLinks: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/assistant", label: "AI Assistant", icon: MessageSquare }, // <-- ADD THIS
+
   { to: "/employees", label: "Employees", icon: Users, show: canManagePeople },
   { to: "/departments", label: "Departments", icon: Building2, show: canManagePeople },
   { to: "/attendance", label: "Attendance", icon: CalendarCheck, show: canManagePeople },

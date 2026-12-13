@@ -21,6 +21,7 @@ import MyAttendancePage from "../pages/me/MyAttendancePage";
 import MyLeavePage from "../pages/me/MyLeavePage";
 import MyPayslipsPage from "../pages/me/MyPayslipsPage";
 import NotFoundPage from "../pages/NotFoundPage";
+import AssistantPage from "../pages/AssistantPage";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -37,6 +38,8 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole allowed={["admin", "hr"]} />,
             children: [
+                  { path: "/assistant", element: <AssistantPage /> }, // <-- ADD THIS
+
               { path: "/employees", element: <EmployeesPage /> },
               { path: "/employees/:id", element: <EmployeeDetailPage /> },
               { path: "/departments", element: <DepartmentsPage /> },
