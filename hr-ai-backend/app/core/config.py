@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str = "noreply@hr.local"
     SMTP_USE_TLS: bool = True
+
+ # ✅ ADD THESE TWO LINES FOR SENDGRID
+    SENDGRID_API_KEY: str | None = None
+    EMAIL_FROM: str = "noreply@hr.local"
+
     APP_PUBLIC_URL: str = "https://hrmsai-mocha.vercel.app"
     @property
     def cors_origins(self) -> List[str]:
