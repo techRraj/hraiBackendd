@@ -1,3 +1,4 @@
+# backend/app/api/v1/leave.py
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,10 +14,12 @@ from fastapi.responses import StreamingResponse
 from app.utils.excel import to_excel
 from pydantic import BaseModel
 import logging
+
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["leave"])
 
 admin_hr = require_roles(Role.admin, Role.hr, Role.manager)
+
 
 class BalanceAdjustIn(BaseModel):
     employee_id: int
@@ -24,6 +27,7 @@ class BalanceAdjustIn(BaseModel):
     leave_type: str
     entitled: int | None = None
     used: int | None = None
+
 
 @router.post("/balance/adjust")
 def adjust_balance(data: BalanceAdjustIn, db: Session = Depends(get_db), _=Depends(admin_hr)):
@@ -35,9 +39,15 @@ def adjust_balance(data: BalanceAdjustIn, db: Session = Depends(get_db), _=Depen
     if data.used is not None:
         row.used = data.used
     db.commit()
-    return {"employee_id": row.employee_id, "leave_type": row.leave_type,
-            "year": row.year, "entitled": row.entitled, "used": row.used,
-            "remaining": max(row.entitled - row.used, 0)}
+    return {
+        "employee_id": row.employee_id,
+        "leave_type": row.leave_type,
+        "year": row.year,
+        "entitled": row.entitled,
+        "used": row.used,
+        "remaining": max(row.entitled - row.used, 0)
+    }
+
 
 @router.get("/balance/{employee_id}")
 def get_balance(
@@ -58,39 +68,41 @@ def get_balance(
         for r in rows
     ]
 
+
 @router.post("/{leave_id}/cancel", response_model=LeaveRead)
 def cancel_leave(
-    leave_id: int, 
-    db: Session = Depends(get_db), 
+    leave_id: int,
+    db: Session = Depends(get_db),
     user=Depends(get_current_user)
 ):
     try:
         result = leave_service.cancel(db, leave_id, user.id)
-        audit_service.log(db=db, actor=user, action="leave.cancel", resource_type="leave", resource_id=leave_id)
+        audit_service.log(
+            db=db, actor=user, action="leave.cancel",
+            resource_type="leave", resource_id=leave_id
+        )
         return result
     except ValueError as exc:
         raise HTTPException(400, str(exc))
 
-# ✅ FIXED: Removed duplicate definition and cleaned up logic
-
 
 @router.post("/", response_model=LeaveRead, status_code=status.HTTP_201_CREATED)
 def request_leave(
-    data: LeaveCreate, 
-    db: Session = Depends(get_db), 
+    data: LeaveCreate,
+    db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
     try:
         # ✅ Automatically find employee linked to logged-in user
         emp = db.scalar(select(Employee).where(Employee.user_id == user.id))
-        
+
         if not emp:
             logger.warning(f"User {user.email} (ID: {user.id}) has no employee record")
             raise HTTPException(
-                status_code=404, 
+                status_code=404,
                 detail="No employee record found for your account. Please contact HR."
             )
-            
+
         # Create leave request using found employee ID
         leave_req = LeaveRequest(
             employee_id=emp.id,
@@ -100,17 +112,33 @@ def request_leave(
             reason=data.reason or "",
             status=LeaveStatus.pending
         )
-        
+
         db.add(leave_req)
         db.commit()
         db.refresh(leave_req)
+
+        # ✅ SEND EMAIL NOTIFICATION ON SUBMISSION
+        try:
+            email_service.notify_leave_submitted(
+                employee_email=user.email,
+                employee_name=f"{emp.first_name} {emp.last_name}",
+                leave_type=leave_req.leave_type,
+                start=str(leave_req.start_date),
+                end=str(leave_req.end_date)
+            )
+            logger.info(f"📧 Leave submission email queued for {user.email}")
+        except Exception as e:
+            logger.error(f"❌ Failed to queue leave email: {e}")
+            # Don't fail the leave request if email fails
+
         return leave_req
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Leave request failed for user {user.id}: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to submit leave request")
+
 
 @router.get("/", response_model=Page[LeaveRead])
 def list_requests(
@@ -123,6 +151,7 @@ def list_requests(
     rows, total = leave_service.list_all(db, status_filter, page, size)
     return Page(items=rows, total=total, page=page, size=size)
 
+
 @router.post("/{leave_id}/decision", response_model=LeaveRead)
 def decide(
     leave_id: int,
@@ -132,8 +161,12 @@ def decide(
 ):
     try:
         result = leave_service.decide(db, leave_id, data, user.id)
-        audit_service.log(db=db, actor=user, action=f"leave.{data.status.value}", resource_type="leave", resource_id=leave_id)
-        
+        audit_service.log(
+            db=db, actor=user,
+            action=f"leave.{data.status.value}",
+            resource_type="leave", resource_id=leave_id
+        )
+
         # Notify employee of decision
         emp = db.get(Employee, result.employee_id)
         if emp and emp.user_id:
@@ -147,10 +180,11 @@ def decide(
                     str(result.start_date),
                     str(result.end_date),
                 )
-                
+
         return result
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+
 
 @router.get("/export/excel")
 def export_leave(db: Session = Depends(get_db), _=Depends(admin_hr)):
