@@ -1,19 +1,34 @@
-// src/components/ChatWidget.jsx
+// src/components/ChatWidget.tsx
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://hraibackendd.onrender.com';
 
+interface Source {
+  text: string;
+  score?: number;
+}
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  sources?: Source[];
+  isError?: boolean;
+}
+
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    { role: 'assistant', content: 'Hi! I\'m your HR AI Assistant. Ask me about leave policies, expenses, or remote work.' }
+  const [messages, setMessages] = useState<Message[]>([
+    { 
+      role: 'assistant', 
+      content: "Hi! I'm your HR AI Assistant. Ask me about leave policies, expenses, or remote work." 
+    }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom
+  // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -27,7 +42,7 @@ export default function ChatWidget() {
     setIsLoading(true);
 
     try {
-      const token = localStorage.getItem('token'); // Adjust if you use Zustand for auth
+      const token = localStorage.getItem('token');
       const res = await fetch(`${API_BASE}/api/v1/chat/ask`, {
         method: 'POST',
         headers: {
@@ -43,18 +58,22 @@ export default function ChatWidget() {
       setMessages(prev => [...prev, { 
         role: 'assistant', 
         content: data.answer,
-        sources: data.sources 
+        sources: data.sources as Source[] 
       }]);
     } catch (err) {
       setMessages(prev => [...prev, { 
         role: 'assistant', 
-        content: 'Sorry, I\'m having trouble connecting right now.',
+        content: "Sorry, I'm having trouble connecting right now.",
         isError: true 
       }]);
     } finally {
       setIsLoading(false);
     }
   };
+
+  // Hide widget if no auth token exists
+  const token = localStorage.getItem('token');
+  if (!token) return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
@@ -66,7 +85,11 @@ export default function ChatWidget() {
             <div className="flex items-center gap-2 font-semibold">
               <Bot size={20} /> HR AI Assistant
             </div>
-            <button onClick={() => setIsOpen(false)} className="hover:bg-blue-700 p-1 rounded-full transition-colors">
+            <button 
+              onClick={() => setIsOpen(false)} 
+              className="hover:bg-blue-700 p-1 rounded-full transition-colors"
+              aria-label="Close chat"
+            >
               <X size={18} />
             </button>
           </div>
@@ -88,7 +111,7 @@ export default function ChatWidget() {
                       : 'bg-white text-gray-800 shadow-sm border border-gray-100 rounded-bl-none'
                 }`}>
                   {msg.content}
-                  {msg.sources?.length > 0 && (
+                  {msg.sources && msg.sources.length > 0 && (
                     <div className="mt-2 pt-2 border-t border-gray-100 text-xs text-gray-500">
                       <p className="font-medium mb-1">Sources:</p>
                       {msg.sources.slice(0, 2).map((s, i) => (
@@ -123,11 +146,13 @@ export default function ChatWidget() {
                 placeholder="Ask about HR policies..."
                 disabled={isLoading}
                 className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                aria-label="Chat message input"
               />
               <button
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 className="px-3 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center"
+                aria-label="Send message"
               >
                 {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               </button>
@@ -141,7 +166,7 @@ export default function ChatWidget() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95"
-        aria-label="Toggle HR AI Chat"
+        aria-label={isOpen ? "Close chat" : "Open chat"}
       >
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
       </button>

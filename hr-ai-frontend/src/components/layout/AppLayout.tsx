@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { GlobalSearch } from "../GlobalSearch";
-// ...inside the return, after <Topbar>:
+import ChatWidget from "../ChatWidget";// ...inside the return, after <Topbar>:
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
@@ -19,6 +19,7 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+    <ChatWidget />
     </div>
   );
 }
