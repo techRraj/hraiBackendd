@@ -29,8 +29,9 @@ class Settings(BaseSettings):
     
     # Primary free model
     OPENAI_CHAT_MODEL: str = "meta/muse-ember-1.1:free"
-    # Stable backup if primary retires
-    FALLBACK_CHAT_MODEL: str = "google/gemma-2-9b-it:free"
+    # ✅ Fallbacks: Use MULTIPLE stable free models
+    FALLBACK_CHAT_MODEL: str = "qwen/qwen-2.5-7b-instruct:free"  # Most reliable free model
+    FALLBACK_CHAT_MODEL_2: str = "microsoft/phi-3-mini-128k-instruct:free"  # Backup backup
     
     OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
     PINECONE_API_KEY: str | None = None

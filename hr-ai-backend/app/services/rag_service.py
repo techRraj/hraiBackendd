@@ -68,7 +68,59 @@ def query_policies(question: str, top_k: int = 3) -> List[Dict]:
     ]
 
 
+# backend/app/services/rag_service.py
 def generate_answer(question: str, context: List[Dict]) -> str:
+    """Generate answer with detailed diagnostic logging."""
+    context_text = "\n\n".join([c["text"] for c in context])
+    
+    prompt = f"""You are an HR AI assistant. Answer based ONLY on these policies.
+If not found, say "I couldn't find this in our HR policies."
+
+Policies:
+{context_text}
+
+Question: {question}
+Answer:"""
+
+    extra_headers = {
+        "HTTP-Referer": "https://hrmsai-mocha.vercel.app",
+        "X-Title": "HRMS AI Assistant"
+    }
+
+    # Try primary then fallback
+    models_to_try = [
+        settings.OPENAI_CHAT_MODEL,
+    settings.FALLBACK_CHAT_MODEL,
+    settings.FALLBACK_CHAT_MODEL_2
+    ]
+
+    last_error = None
+    for model_id in models_to_try:
+        try:
+            logger.info(f"🤖 Attempting model: {model_id}")
+            response = client.chat.completions.create(
+                model=model_id,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.3,
+                extra_headers=extra_headers
+            )
+            logger.info(f"✅ Success with {model_id}")
+            return response.choices[0].message.content
+            
+        except Exception as e:
+            last_error = str(e)
+            error_type = type(e).__name__
+            logger.warning(f"❌ Failed {model_id}: [{error_type}] {last_error}")
+            
+            # If it's an auth error, stop trying other models immediately
+            if "401" in last_error or "Unauthorized" in last_error:
+                logger.error("🔑 AUTH FAILURE: Check OPENROUTER_API_KEY in Render Environment Variables")
+                return "Authentication failed. Please contact support."
+                
+            continue
+
+    logger.error(f"💀 All models exhausted. Last error: {last_error}")
+    return f"All AI models are currently unavailable. (Debug: {last_error[:100]})"
     """Generate answer with automatic model fallback."""
     context_text = "\n\n".join([c["text"] for c in context])
     
