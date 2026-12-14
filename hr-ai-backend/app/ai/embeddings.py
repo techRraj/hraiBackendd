@@ -1,3 +1,4 @@
+# backend/app/ai/embeddings.py
 from functools import lru_cache
 from typing import Sequence
 from app.core.config import settings
@@ -10,23 +11,22 @@ def _st_model():
 
 
 @lru_cache
-def _openai_client():
+def _openrouter_client():
+    """Initialize OpenRouter client for embeddings (if paid key available)."""
     from openai import OpenAI
-    return OpenAI(api_key=settings.OPENAI_API_KEY)
+    return OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
+    )
 
 
 def _provider() -> str:
-    """Resolve the effective provider.
-
-    Priority:
-      1. Explicit EMBEDDING_PROVIDER env value if set to a valid option and
-         its dependency is available.
-      2. OPENAI_API_KEY present → openai
-      3. sentence-transformers importable → sentence-transformers
-      4. otherwise → 'none'
-    """
+    """Resolve the effective embedding provider."""
     choice = (settings.EMBEDDING_PROVIDER or "").lower()
 
+    # Explicit preference
+    if choice == "openrouter" and settings.OPENROUTER_API_KEY:
+        return "openrouter"
     if choice == "openai" and settings.OPENAI_API_KEY:
         return "openai"
     if choice == "sentence-transformers":
@@ -36,26 +36,47 @@ def _provider() -> str:
         except ImportError:
             pass
 
-    if settings.OPENAI_API_KEY:
-        return "openai"
+    # Auto-detect priority: OpenRouter > Local > OpenAI
+    if settings.OPENROUTER_API_KEY:
+        return "openrouter"
+        
     try:
         import sentence_transformers  # noqa: F401
         return "sentence-transformers"
     except ImportError:
-        return "none"
+        pass
+
+    if settings.OPENAI_API_KEY:
+        return "openai"
+
+    return "none"
 
 
 def embed_texts(texts: Sequence[str]) -> list[list[float]]:
     provider = _provider()
-    if provider == "openai":
-        client = _openai_client()
-        resp = client.embeddings.create(model=settings.OPENAI_EMBED_MODEL, input=list(texts))
+    
+    if provider == "openrouter":
+        client = _openrouter_client()
+        resp = client.embeddings.create(
+            model=settings.OPENAI_EMBED_MODEL, 
+            input=list(texts)
+        )
         return [d.embedding for d in resp.data]
+        
+    if provider == "openai":
+        from openai import OpenAI
+        client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        resp = client.embeddings.create(
+            model=settings.OPENAI_EMBED_MODEL, 
+            input=list(texts)
+        )
+        return [d.embedding for d in resp.data]
+        
     if provider == "sentence-transformers":
         model = _st_model()
         return [v.tolist() for v in model.encode(list(texts), normalize_embeddings=True)]
-    # Fallback: deterministic hash-based pseudo-embedding so the app never crashes.
-    # Scores will be near-random but the pipeline stays functional end-to-end.
+    
+    # Safe fallback: deterministic hash-based pseudo-embedding
     import hashlib
     out = []
     for t in texts:
