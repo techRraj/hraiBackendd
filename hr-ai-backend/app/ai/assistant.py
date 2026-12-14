@@ -1,6 +1,8 @@
+# backend/app/ai/assistant.py
 from app.ai.embeddings import embed_query, embed_texts
 from app.ai.vectorstore import query_chunks
 from app.core.config import settings
+import math
 
 SYSTEM_PROMPT = (
     "You are an HR assistant. Answer only from the provided context. "
@@ -9,27 +11,51 @@ SYSTEM_PROMPT = (
 
 
 def answer_question(question: str, top_k: int = 5) -> dict:
-    if not settings.OPENAI_API_KEY:
-        return {"answer": "AI is not configured (missing OPENAI_API_KEY).", "sources": []}
+    # ✅ Check for OpenRouter key first, fallback to OpenAI
+    api_key = settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
+    
+    if not api_key:
+        return {"answer": "AI is not configured (missing OPENROUTER_API_KEY).", "sources": []}
+
     from openai import OpenAI
-    client = OpenAI(api_key=settings.OPENAI_API_KEY)
+    
+    # ✅ Use OpenRouter base URL when using OpenRouter key
+    base_url = "https://openrouter.ai/api/v1" if settings.OPENROUTER_API_KEY else None
+    
+    client = OpenAI(
+        api_key=api_key,
+        base_url=base_url
+    )
 
     ctx = query_chunks(embed_query(question), top_k=top_k)
     context_text = "\n\n".join(c["text"] for c in ctx if c["text"])
+    
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"Context:\n{context_text}\n\nQuestion: {question}"},
     ]
-    resp = client.chat.completions.create(model=settings.OPENAI_CHAT_MODEL, messages=messages)
+    
+    # ✅ Add extra_headers for OpenRouter free tier
+    extra_kwargs = {}
+    if settings.OPENROUTER_API_KEY:
+        extra_kwargs["extra_headers"] = {
+            "HTTP-Referer": "https://hrmsai-mocha.vercel.app",
+            "X-Title": "HRMS AI Assistant"
+        }
+    
+    resp = client.chat.completions.create(
+        model=settings.OPENAI_CHAT_MODEL, 
+        messages=messages,
+        **extra_kwargs
+    )
+    
     return {
         "answer": resp.choices[0].message.content or "",
-        "sources": [c["id"] for c in ctx],
+        "sources": [c.get("id", "") for c in ctx],
     }
 
 
 def match_resume_to_job(job_description: str, resume_text: str) -> float:
-    import math
-    from app.ai.embeddings import embed_texts
     job_vec, res_vec = embed_texts([job_description, resume_text])
     dot = sum(a * b for a, b in zip(job_vec, res_vec))
     na = math.sqrt(sum(a * a for a in job_vec))
