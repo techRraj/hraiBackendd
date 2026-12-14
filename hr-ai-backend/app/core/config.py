@@ -23,18 +23,21 @@ class Settings(BaseSettings):
     FIRST_ADMIN_EMAIL: str = "admin@hr.local"
     FIRST_ADMIN_PASSWORD: str = "Admin@12345"
 
-    # AI / RAG Configuration
-    OPENAI_API_KEY: str | None = None          # Keep for backward compatibility
-    OPENROUTER_API_KEY: str | None = None      # Primary key for OpenRouter
-    OPENAI_CHAT_MODEL: str = "meta-llama/llama-3-8b-instruct:free"
-    OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
+    # ✅ Updated AI Configuration with Fallback
+    OPENROUTER_API_KEY: str | None = None
+    OPENAI_API_KEY: str | None = None
     
+    # Primary free model
+    OPENAI_CHAT_MODEL: str = "meta/muse-ember-1.1:free"
+    # Stable backup if primary retires
+    FALLBACK_CHAT_MODEL: str = "google/gemma-2-9b-it:free"
+    
+    OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
     PINECONE_API_KEY: str | None = None
     PINECONE_INDEX: str = "hr-policies"
     EMBEDDING_PROVIDER: str = "auto"
     ST_EMBED_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
 
-    # Email
     SMTP_HOST: str | None = None
     SMTP_PORT: int = 587
     SMTP_USER: str | None = None
@@ -50,10 +53,8 @@ class Settings(BaseSettings):
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
-    # ✅ FIXED: Added @property decorator so it works as settings.effective_ai_key
     @property
     def effective_ai_key(self) -> str | None:
-        """Prioritize OpenRouter key, fallback to OpenAI key."""
         return self.OPENROUTER_API_KEY or self.OPENAI_API_KEY
 
 

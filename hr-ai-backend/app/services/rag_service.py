@@ -1,35 +1,25 @@
 # backend/app/services/rag_service.py
-
-
-
+import os
 from typing import List, Dict, Any
-from openai import OpenAI
+from openai import OpenAI, NotFoundError
 from app.core.config import settings
 import logging
-import os
-print(f"DEBUG ENV: {os.environ.get('OPENROUTER_API_KEY', 'NOT FOUND')}")
+
 logger = logging.getLogger(__name__)
 
-# ✅ Explicitly check for OPENROUTER_API_KEY first, then fallback
 AI_KEY = settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
 
 if not AI_KEY:
     logger.error("❌ CRITICAL: No AI API Key found!")
-    logger.error(f"   OPENROUTER_API_KEY is set: {bool(settings.OPENROUTER_API_KEY)}")
-    logger.error(f"   OPENAI_API_KEY is set: {bool(settings.OPENAI_API_KEY)}")
-    raise ValueError(
-        "AI is not configured. Please set OPENROUTER_API_KEY in your Render Environment Variables."
-    )
+    raise ValueError("AI is not configured (missing OPENROUTER_API_KEY).")
 
-logger.info("✅ AI Service initialized with OpenRouter")
+logger.info(f"✅ AI Service initialized with model: {settings.OPENAI_CHAT_MODEL}")
 
-# Initialize OpenRouter client
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=AI_KEY
 )
 
-# Initialize Pinecone (optional)
 pc = None
 index = None
 if settings.PINECONE_API_KEY:
@@ -43,7 +33,6 @@ if settings.PINECONE_API_KEY:
 
 
 def get_embedding(text: str) -> List[float]:
-    """Get embedding using local SentenceTransformer (FREE)."""
     try:
         from sentence_transformers import SentenceTransformer
         model = SentenceTransformer(settings.ST_EMBED_MODEL)
@@ -53,7 +42,6 @@ def get_embedding(text: str) -> List[float]:
 
 
 def upsert_policy(doc_id: str, text: str, metadata: Dict[str, Any] = None):
-    """Upsert policy document into Pinecone."""
     if not index:
         logger.warning("⚠️ Pinecone not available. Skipping upsert.")
         return
@@ -68,7 +56,6 @@ def upsert_policy(doc_id: str, text: str, metadata: Dict[str, Any] = None):
 
 
 def query_policies(question: str, top_k: int = 3) -> List[Dict]:
-    """Retrieve relevant policies from Pinecone."""
     if not index:
         return [{"text": "Offline mode: No vector database connected."}]
         
@@ -82,7 +69,7 @@ def query_policies(question: str, top_k: int = 3) -> List[Dict]:
 
 
 def generate_answer(question: str, context: List[Dict]) -> str:
-    """Generate answer using FREE Llama-3-8B via OpenRouter."""
+    """Generate answer with automatic model fallback."""
     context_text = "\n\n".join([c["text"] for c in context])
     
     prompt = f"""You are an HR AI assistant. Answer based ONLY on these policies.
@@ -94,17 +81,34 @@ Policies:
 Question: {question}
 Answer:"""
 
-    try:
-        response = client.chat.completions.create(
-            model="meta-llama/llama-3-8b-instruct:free",  # ✅ FREE MODEL
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            extra_headers={
-                "HTTP-Referer": "https://hrmsai-mocha.vercel.app",
-                "X-Title": "HRMS AI Assistant"
-            }
-        )
-        return response.choices[0].message.content
-    except Exception as e:
-        logger.error(f"❌ OpenRouter error: {e}")
-        return "Sorry, I'm having trouble connecting to the AI service right now."
+    extra_headers = {
+        "HTTP-Referer": "https://hrmsai-mocha.vercel.app",
+        "X-Title": "HRMS AI Assistant"
+    }
+
+    # Try primary model first
+    models_to_try = [
+        settings.OPENAI_CHAT_MODEL,
+        settings.FALLBACK_CHAT_MODEL
+    ]
+
+    for model_id in models_to_try:
+        try:
+            response = client.chat.completions.create(
+                model=model_id,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.3,
+                extra_headers=extra_headers
+            )
+            if model_id != settings.OPENAI_CHAT_MODEL:
+                logger.warning(f"⚠️ Primary model failed, using fallback: {model_id}")
+            return response.choices[0].message.content
+            
+        except NotFoundError:
+            logger.warning(f"Model {model_id} not found, trying next...")
+            continue
+        except Exception as e:
+            logger.error(f"❌ OpenRouter error with {model_id}: {e}")
+            return "Sorry, I'm having trouble connecting to the AI service right now."
+
+    return "All configured AI models are currently unavailable. Please try again later."

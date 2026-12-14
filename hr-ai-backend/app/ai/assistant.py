@@ -2,6 +2,7 @@
 from app.ai.embeddings import embed_query, embed_texts
 from app.ai.vectorstore import query_chunks
 from app.core.config import settings
+from openai import NotFoundError
 import math
 
 SYSTEM_PROMPT = (
@@ -11,7 +12,6 @@ SYSTEM_PROMPT = (
 
 
 def answer_question(question: str, top_k: int = 5) -> dict:
-    # ✅ Check for OpenRouter key first, fallback to OpenAI
     api_key = settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
     
     if not api_key:
@@ -19,7 +19,6 @@ def answer_question(question: str, top_k: int = 5) -> dict:
 
     from openai import OpenAI
     
-    # ✅ Use OpenRouter base URL when using OpenRouter key
     base_url = "https://openrouter.ai/api/v1" if settings.OPENROUTER_API_KEY else None
     
     client = OpenAI(
@@ -35,24 +34,36 @@ def answer_question(question: str, top_k: int = 5) -> dict:
         {"role": "user", "content": f"Context:\n{context_text}\n\nQuestion: {question}"},
     ]
     
-    # ✅ Add extra_headers for OpenRouter free tier
-    extra_kwargs = {}
-    if settings.OPENROUTER_API_KEY:
-        extra_kwargs["extra_headers"] = {
+    extra_kwargs = {
+        "extra_headers": {
             "HTTP-Referer": "https://hrmsai-mocha.vercel.app",
             "X-Title": "HRMS AI Assistant"
         }
-    
-    resp = client.chat.completions.create(
-        model=settings.OPENAI_CHAT_MODEL, 
-        messages=messages,
-        **extra_kwargs
-    )
-    
-    return {
-        "answer": resp.choices[0].message.content or "",
-        "sources": [c.get("id", "") for c in ctx],
     }
+
+    # Automatic fallback logic
+    models_to_try = [
+        settings.OPENAI_CHAT_MODEL,
+        settings.FALLBACK_CHAT_MODEL
+    ]
+
+    for model_id in models_to_try:
+        try:
+            resp = client.chat.completions.create(
+                model=model_id, 
+                messages=messages,
+                **extra_kwargs
+            )
+            return {
+                "answer": resp.choices[0].message.content or "",
+                "sources": [c.get("id", "") for c in ctx],
+            }
+        except NotFoundError:
+            continue
+        except Exception as e:
+            return {"answer": f"AI Error: {str(e)}", "sources": []}
+
+    return {"answer": "All AI models are unavailable.", "sources": []}
 
 
 def match_resume_to_job(job_description: str, resume_text: str) -> float:
