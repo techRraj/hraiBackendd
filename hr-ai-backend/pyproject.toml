@@ -41,7 +41,7 @@ dependencies = [
     
     # AI / RAG Assistant
     "openai>=1.40,<2.0",
-    "pinecone-client>=5.4.0",
+    "pinecone>=5.4.0",
     "sentence-transformers>=3.0,<4.0",
     "numpy>=1.26,<3.0"
 ]

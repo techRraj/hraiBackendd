@@ -7,7 +7,10 @@ from app.core.config import settings
 def _index():
     if not settings.PINECONE_API_KEY:
         return None
-    from pinecone import Pinecone
+    
+    # ✅ Updated import for new package name
+    from pinecone import Pinecone, DocumentSchemaViolationError
+    
     pc = Pinecone(api_key=settings.PINECONE_API_KEY)
     return pc.Index(settings.PINECONE_INDEX)
 
@@ -17,11 +20,11 @@ def upsert_chunks(vectors: list[dict]) -> None:
     if not idx:
         return
     
-    # Use documents.upsert for schema-enabled indexes
     try:
+        # Use documents.upsert for schema-enabled indexes
         idx.documents.upsert(documents=vectors)
-    except AttributeError:
-        # Fallback for older client versions or non-schema indexes
+    except (AttributeError, DocumentSchemaViolationError):
+        # Fallback for non-schema indexes or older API versions
         idx.upsert(vectors=vectors)
 
 
@@ -30,8 +33,8 @@ def query_chunks(vector: list[float], top_k: int = 5) -> list[dict]:
     if not idx:
         return []
     
-    # Use documents.search for schema-enabled indexes
     try:
+        # Use documents.search for schema-enabled indexes
         res = idx.documents.search(
             vector=vector,
             top_k=top_k,
@@ -46,7 +49,7 @@ def query_chunks(vector: list[float], top_k: int = 5) -> list[dict]:
             for m in res.matches
         ]
     except AttributeError:
-        # Fallback for older client versions or non-schema indexes
+        # Fallback for legacy vectors API
         res = idx.query(vector=vector, top_k=top_k, include_metadata=True)
         return [
             {"id": m.id, "score": m.score, "text": m.metadata.get("text", "")}
