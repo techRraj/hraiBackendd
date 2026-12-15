@@ -33,12 +33,13 @@ export const router = createBrowserRouter([
         children: [
           { path: "/", element: <DashboardPage /> },
           { path: "/forbidden", element: <ForbiddenPage /> },
+           { path: "/assistant", element: <AssistantPage /> }, // <-- ADD THIS
 
           // Admin/HR only
           {
             element: <RequireRole allowed={["admin", "hr"]} />,
             children: [
-                  { path: "/assistant", element: <AssistantPage /> }, // <-- ADD THIS
+                 
 
               { path: "/employees", element: <EmployeesPage /> },
               { path: "/employees/:id", element: <EmployeeDetailPage /> },
