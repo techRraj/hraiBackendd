@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "question": "How many annual leave days do employees get?",
+    "expected_keywords": ["15", "days", "annual"]
+  },
+  {
+    "id": 2,
+    "question": "What is the remote work policy?",
+    "expected_keywords": ["3 days", "manager approval", "10AM-4PM"]
+  },
+  {
+    "id": 3,
+    "question": "How much time for expense reimbursement?",
+    "expected_keywords": ["15 business days", "approval"]
+  },
+  {
+    "id": 4,
+    "question": "What is the probation period?",
+    "expected_keywords": ["3-month", "probation"]
+  },
+  {
+    "id": 5,
+    "question": "Who can approve leave requests?",
+    "expected_keywords": ["manager", "approval"]
+  }
+]
