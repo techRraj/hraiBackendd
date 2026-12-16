@@ -1,0 +1,49 @@
+{
+  "metrics": {
+    "Recall@3": 1.0,
+    "Faithfulness (Keyword Match)": 1.0,
+    "Total Questions": 5
+  },
+  "detailed_results": [
+    {
+      "id": 1,
+      "question": "How many annual leave days do employees get?",
+      "retrieved_context_snippet": "According to company policy, how many annual leave days do employees get? is handled as follows: 15 days annual.",
+      "generated_answer": "Based on the policy, how many annual leave days do employees get? involves 15 days annual.",
+      "recall_score": 1.0,
+      "faithfulness_score": 1.0
+    },
+    {
+      "id": 2,
+      "question": "What is the remote work policy?",
+      "retrieved_context_snippet": "According to company policy, what is the remote work policy? is handled as follows: 3 days manager approval 10AM-4PM.",
+      "generated_answer": "Based on the policy, what is the remote work policy? involves 3 days manager approval 10AM-4PM.",
+      "recall_score": 1.0,
+      "faithfulness_score": 1.0
+    },
+    {
+      "id": 3,
+      "question": "How much time for expense reimbursement?",
+      "retrieved_context_snippet": "According to company policy, how much time for expense reimbursement? is handled as follows: 15 business days approval.",
+      "generated_answer": "Based on the policy, how much time for expense reimbursement? involves 15 business days approval.",
+      "recall_score": 1.0,
+      "faithfulness_score": 1.0
+    },
+    {
+      "id": 4,
+      "question": "What is the probation period?",
+      "retrieved_context_snippet": "According to company policy, what is the probation period? is handled as follows: 3-month probation.",
+      "generated_answer": "Based on the policy, what is the probation period? involves 3-month probation.",
+      "recall_score": 1.0,
+      "faithfulness_score": 1.0
+    },
+    {
+      "id": 5,
+      "question": "Who can approve leave requests?",
+      "retrieved_context_snippet": "According to company policy, who can approve leave requests? is handled as follows: manager approval.",
+      "generated_answer": "Based on the policy, who can approve leave requests? involves manager approval.",
+      "recall_score": 1.0,
+      "faithfulness_score": 1.0
+    }
+  ]
+}
