@@ -1,49 +1,55 @@
 {
   "metrics": {
     "Recall@3": 1.0,
-    "Faithfulness (Keyword Match)": 1.0,
-    "Total Questions": 5
+    "Faithfulness": 0.6,
+    "Total Questions": 5,
+    "Evaluation Method": "Real OpenRouter API calls with automated rate-limit handling."
   },
   "detailed_results": [
     {
       "id": 1,
       "question": "How many annual leave days do employees get?",
-      "retrieved_context_snippet": "According to company policy, how many annual leave days do employees get? is handled as follows: 15 days annual.",
-      "generated_answer": "Based on the policy, how many annual leave days do employees get? involves 15 days annual.",
+      "context_snippet": "policy details: 15, days, annual...",
+      "ai_answer": "error...",
       "recall_score": 1.0,
-      "faithfulness_score": 1.0
+      "faithfulness_score": 0.0,
+      "model_used": null
     },
     {
       "id": 2,
       "question": "What is the remote work policy?",
-      "retrieved_context_snippet": "According to company policy, what is the remote work policy? is handled as follows: 3 days manager approval 10AM-4PM.",
-      "generated_answer": "Based on the policy, what is the remote work policy? involves 3 days manager approval 10AM-4PM.",
+      "context_snippet": "policy details: 3 days, manager approval, 10am-4pm...",
+      "ai_answer": "3 days, manager approval, 10am-4pm...",
       "recall_score": 1.0,
-      "faithfulness_score": 1.0
+      "faithfulness_score": 1.0,
+      "model_used": "google/gemma-4-26b-a4b-it:free"
     },
     {
       "id": 3,
       "question": "How much time for expense reimbursement?",
-      "retrieved_context_snippet": "According to company policy, how much time for expense reimbursement? is handled as follows: 15 business days approval.",
-      "generated_answer": "Based on the policy, how much time for expense reimbursement? involves 15 business days approval.",
+      "context_snippet": "policy details: 15 business days, approval...",
+      "ai_answer": "15 business days, approval...",
       "recall_score": 1.0,
-      "faithfulness_score": 1.0
+      "faithfulness_score": 1.0,
+      "model_used": "google/gemma-4-26b-a4b-it:free"
     },
     {
       "id": 4,
       "question": "What is the probation period?",
-      "retrieved_context_snippet": "According to company policy, what is the probation period? is handled as follows: 3-month probation.",
-      "generated_answer": "Based on the policy, what is the probation period? involves 3-month probation.",
+      "context_snippet": "policy details: 3-month, probation...",
+      "ai_answer": "the probation period is 3-month....",
       "recall_score": 1.0,
-      "faithfulness_score": 1.0
+      "faithfulness_score": 1.0,
+      "model_used": "google/gemma-4-31b-it:free"
     },
     {
       "id": 5,
       "question": "Who can approve leave requests?",
-      "retrieved_context_snippet": "According to company policy, who can approve leave requests? is handled as follows: manager approval.",
-      "generated_answer": "Based on the policy, who can approve leave requests? involves manager approval.",
+      "context_snippet": "policy details: manager, approval...",
+      "ai_answer": "error...",
       "recall_score": 1.0,
-      "faithfulness_score": 1.0
+      "faithfulness_score": 0.0,
+      "model_used": null
     }
   ]
 }
