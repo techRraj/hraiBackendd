@@ -23,7 +23,7 @@ jobs:
       DATABASE_URL: sqlite:///./ci.db
       API_V1_PREFIX: /api/v1
       CORS_ORIGINS: http://localhost:5173
-      FIRST_ADMIN_EMAIL: admin@example.com
+      FIRST_ADMIN_EMAIL: admin@hrtest.com
       FIRST_ADMIN_PASSWORD: Admin@12345
       EMBEDDING_PROVIDER: auto
       SMTP_HOST: ""
