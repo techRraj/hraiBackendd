@@ -29,7 +29,7 @@ def client():
 def admin_token(client):
     r = client.post(
         "/api/v1/auth/login",
-        json={"email": "admin@hr.local", "password": "Admin@12345"},
+        json={"email": "admin@hrtest.com", "password": "Admin@12345"},
     )
     assert r.status_code == 200, r.text
     return r.json()["access_token"]
