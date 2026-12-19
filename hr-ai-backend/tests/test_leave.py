@@ -3,7 +3,7 @@ def test_leave_flow(client, admin_token):
     r = client.post(
         "/api/v1/employees/",
         json={
-            "email": "bob@hr.local",
+            "email": "bob@hrtest.com",
             "password": "Password123!",
             "first_name": "Bob",
             "last_name": "Smith",
