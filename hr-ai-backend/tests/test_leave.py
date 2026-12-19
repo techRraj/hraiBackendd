@@ -1,5 +1,24 @@
 def test_leave_flow(client, admin_token):
     headers = {"Authorization": f"Bearer {admin_token}"}
+    
+    # पहले admin user के लिए employee record बनाएँ (leave endpoint के लिए ज़रूरी)
+    r = client.post(
+        "/api/v1/employees/",
+        json={
+            "email": "admin@hrtest.com",
+            "password": "Admin@12345",
+            "first_name": "Admin",
+            "last_name": "User",
+            "job_title": "HR Manager",
+            "hire_date": "2024-01-01",
+            "salary": "50000",
+            "role": "admin",
+        },
+        headers=headers,
+    )
+    assert r.status_code == 201, f"Admin employee creation failed: {r.text}"
+    
+    # अब bob को बनाएँ
     r = client.post(
         "/api/v1/employees/",
         json={
