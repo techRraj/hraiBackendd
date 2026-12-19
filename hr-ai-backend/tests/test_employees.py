@@ -1,7 +1,7 @@
 def test_employee_crud(client, admin_token):
     headers = {"Authorization": f"Bearer {admin_token}"}
     payload = {
-        "email": "jane@hr.local",
+        "email": "jane@hrtest.com",
         "password": "Password123!",
         "first_name": "Jane",
         "last_name": "Doe",
